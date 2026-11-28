@@ -108,7 +108,8 @@ END;
 
 MPSubmenu(mi,tit,items,col)
 BEGIN
-  LOCAL s,top,n,k,fin,i,x,y,idx;
+  LOCAL s,top,n,k,fin,i,x;
+  LOCAL y,idx;
   n:=SIZE(items);
   s:=1;
   top:=1;
@@ -160,7 +161,8 @@ END;
 
 MPEsperaTecla()
 BEGIN
-  LOCAL k,m,p,tocando,x,y,j,c,kk;
+  LOCAL k,m,p,tocando,x,y;
+  LOCAL j,c,kk;
   tocando:=0;
   x:=0;
   y:=0;
