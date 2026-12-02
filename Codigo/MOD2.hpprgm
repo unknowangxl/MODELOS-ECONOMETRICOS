@@ -306,16 +306,14 @@ BEGIN
  LOCAL nk,nn,op;
  nk:=R2Elige("NUMERO DE VARIABLES X",{ "1 variable","2 variables","3 variables","4 variables","5 variables"});
  IF nk==0 THEN RETURN; END;
- nn:=R2Elige("NUMERO DE OBSERVACIONES n",{"5 observaciones","8 observaciones","10 observaciones","12 observaciones","15 observaciones","20 observaciones","25 observaciones","30 observaciones"});
- IF nn==0 THEN RETURN; END;
- IF nn==1 THEN op:=5; END;
- IF nn==2 THEN op:=8; END;
- IF nn==3 THEN op:=10; END;
- IF nn==4 THEN op:=12; END;
- IF nn==5 THEN op:=15; END;
- IF nn==6 THEN op:=20; END;
- IF nn==7 THEN op:=25; END;
- IF nn==8 THEN op:=30; END;
+ REPEAT
+  nn:=R2NumEdit("NUMERO DE OBSERVACIONES n (5-30)",10);
+  IF R2Cancel==1 THEN RETURN; END;
+  IF nn<5 OR nn>30 OR IP(nn)<>nn THEN
+   R2Aviso("Ingrese un numero entero entre 5 y 30.");
+  END;
+ UNTIL nn>=5 AND nn<=30 AND IP(nn)==nn;
+ op:=nn;
  R2K:=nk; R2N:=op;
  R2X:=MAKEMAT(0,R2N,R2K); R2Y:=MAKEMAT(0,R2N,1);
  R2D:=MAKEMAT(0,R2N,R2K+1);
