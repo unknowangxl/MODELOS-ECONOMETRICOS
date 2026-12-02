@@ -99,10 +99,17 @@ BEGIN
  op:=R2Elige("NUMERO DE VARIABLES X",{"1 variable","2 variables","3 variables","4 variables","5 variables"});
  IF op==0 THEN RETURN; END;
  k:=op;
- op:=R2Elige("NUMERO DE OBSERVACIONES",{"5","8","10","12","15","20","25","30"});
- IF op==0 THEN RETURN; END;
- n:=5; IF op==2 THEN n:=8; END; IF op==3 THEN n:=10; END; IF op==4 THEN n:=12; END; IF op==5 THEN n:=15; END; IF op==6 THEN n:=20; END; IF op==7 THEN n:=25; END; IF op==8 THEN n:=30; END;
- IF n<=k+2 THEN R2Aviso("Se requieren mas observaciones que parametros."); RETURN; END;
+ REPEAT
+  n:=R2NumEdit("NUMERO DE OBSERVACIONES n (5-30)",10);
+  IF R2Cancel==1 THEN RETURN; END;
+  IF n<5 OR n>30 OR IP(n)<>n THEN
+   R2Aviso("Ingrese un numero entero entre 5 y 30.");
+  ELSE
+   IF n<=k+2 THEN
+    R2Aviso("Para este numero de X se requieren al menos "+STRING(k+3)+" observaciones.");
+   END;
+  END;
+ UNTIL n>=5 AND n<=30 AND IP(n)==n AND n>k+2;
  tmpX:=MAKEMAT(0,n,k); tmpY:=MAKEMAT(0,n,1);
  FOR i FROM 1 TO n DO
   FOR j FROM 1 TO k DO
