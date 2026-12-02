@@ -14,7 +14,7 @@ Visor de las 10 páginas del formulario oficial **FORMULARIO SIS 3540 COMPLETO P
 ## Archivos
 
 - `FORMULARIOGUIA.hpp`: fuente HP PPL del visor.
-- Las 10 imágenes PNG se distribuyen en el paquete `Formulario_Guia_SIS3540_PNG.zip` adjunto a la entrega de esta implementación. Deben copiarse a los archivos de la aplicación **FormularioGuia** junto con `icon.png`.
+- Las 10 imágenes PNG y `icon.png` se distribuyen en el paquete `Formulario_Guia_SIS3540_PNG.zip` adjunto a esta entrega. Copia los 11 archivos a los archivos de la aplicación **FormularioGuia**.
 
 ## Instalación
 
