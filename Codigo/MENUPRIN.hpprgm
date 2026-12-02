@@ -27,17 +27,21 @@ BEGIN
   MPCabecera("MODELOS ECONOMETRICOS SIS-3540",RGB(255,215,0),3);
   RECT_P(G1,250,2,316,25,RGB(255,255,255),RGB(35,55,100));
   TEXTOUT_P("ALFA "+STRING(ROUND(100*RmAlpha,1))+"%",G1,254,8,2,RGB(255,255,255));
-  FOR i FROM 1 TO 4 DO
-    y:=34+(i-1)*46;
+  FOR i FROM 1 TO 5 DO
+    y:=32+(i-1)*37;
     IF i==m THEN
-      RECT_P(G1,6,y,313,y+40,RGB(255,255,255),RGB(30,60,130));
+      RECT_P(G1,6,y,313,y+33,RGB(255,255,255),RGB(30,60,130));
     ELSE
       RECT_P(G1,6,y,313,y+40,RGB(70,80,120),RGB(16,28,64));
     END;
-    RECT_P(G1,12,y+5,42,y+35,cols(i),cols(i));
-    TEXTOUT_P(STRING(i),G1,22,y+9,3,RGB(0,0,0));
-    TEXTOUT_P("MODULO "+STRING(i),G1,52,y+3,6,cols(i));
-    TEXTOUT_P(mods(i),G1,52,y+19,3,RGB(255,255,255));
+    RECT_P(G1,12,y+3,42,y+30,cols(i),cols(i));
+    TEXTOUT_P(STRING(i),G1,22,y+7,3,RGB(0,0,0));
+    IF i<=4 THEN
+      TEXTOUT_P("MODULO "+STRING(i),G1,52,y+1,4,cols(i));
+    ELSE
+      TEXTOUT_P("FORMULARIO GUIA",G1,52,y+1,4,cols(i));
+    END;
+    TEXTOUT_P(mods(i),G1,52,y+17,2,RGB(255,255,255));
   END;
   MPPie("Toca un modulo o usa flechas + ENTER");
   BLIT_P(G0,G1);
@@ -100,6 +104,11 @@ BEGIN
   END;
   IF mi==3 THEN
     R3Abrir(s);
+    DIMGROB_P(G1,320,240,RGB(8,16,40));
+    RETURN;
+  END;
+  IF mi==5 THEN
+    STARTAPP("FormularioGuia");
     DIMGROB_P(G1,320,240,RGB(8,16,40));
     RETURN;
   END;
@@ -199,8 +208,8 @@ END;
 EXPORT MENUPRIN()
 BEGIN
   LOCAL mods,subs,cols,m,k,fin,i,y;
-  mods:={"Regresion lineal simple","Regresion lineal multiple","Correlacion lineal","Heteroced./Autocorr./Multicol."};
-  cols:={RGB(255,80,80),RGB(70,230,110),RGB(0,200,255),RGB(255,60,210)};
+  mods:={"Regresion lineal simple","Regresion lineal multiple","Correlacion lineal","Heteroced./Autocorr./Multicol.","Consulta de formulas (zoom y paginas)"};
+  cols:={RGB(255,80,80),RGB(70,230,110),RGB(0,200,255),RGB(255,60,210),RGB(255,215,0)};
   subs:={
     {"Datos y modelo (lineal/no lineal)","1.1 IC para beta0","1.2 IC para beta1","1.3 Prediccion","1.4 Utilidad del modelo (T)","1.5 Estadistico F (ANOVA)","1.6 Prueba de linealidad","1.7 Modelos no lineales"},
     {"Datos y modelo (lineal/no lineal)","2.1 Metodo matricial","2.2 IC para betai","2.3 Prueba de hipotesis betai","2.4 Poder predictivo (ANOVA)","2.5 Prediccion","2.6 Adicion de variables (F)"},
@@ -216,22 +225,22 @@ BEGIN
     k:=MPEsperaTecla();
     IF k==2 THEN
       m:=m-1;
-      IF m<1 THEN m:=4; END;
+      IF m<1 THEN m:=5; END;
     END;
     IF k==12 THEN
       m:=m+1;
-      IF m>4 THEN m:=1; END;
+      IF m>5 THEN m:=1; END;
     END;
-    IF k==30 THEN MPSubmenu(m,mods(m),subs(m),cols(m)); END;
+    IF k==30 THEN IF m==5 THEN MPAbre(5,1,mods(5),cols(5)); ELSE MPSubmenu(m,mods(m),subs(m),cols(m)); END; END;
     IF k==4 THEN fin:=1; END;
     IF k==1000 THEN
       y:=TapY;
       IF y<28 AND TapX>=250 THEN RmConfigAlpha(); END;
-      IF y>=34 AND y<218 THEN
-        i:=IP((y-34)/46)+1;
-        IF i>=1 AND i<=4 THEN
+      IF y>=32 AND y<216 THEN
+        i:=IP((y-32)/37)+1;
+        IF i>=1 AND i<=5 THEN
           m:=i;
-          MPSubmenu(m,mods(m),subs(m),cols(m));
+          IF m==5 THEN MPAbre(5,1,mods(5),cols(5)); ELSE MPSubmenu(m,mods(m),subs(m),cols(m)); END;
         END;
       END;
     END;
