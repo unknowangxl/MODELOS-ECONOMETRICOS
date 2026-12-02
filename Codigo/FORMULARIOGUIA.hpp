@@ -135,18 +135,6 @@ BEGIN
 END;
 
 
-//----Delete File Dialog----
-VIEW "Eliminar archivos",DELETE()
-BEGIN 
-  IF length(FILE_LIST)>0
-  THEN
-    Delete_Menu();
-  ELSE
-    MSGBOX("No hay archivos para eliminar.");
-    START();
-  END;
-END;
-
 //----Options Dialog----
 VIEW "Opciones",OPTIONS()
 BEGIN
