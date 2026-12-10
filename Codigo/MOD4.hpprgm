@@ -487,7 +487,7 @@ BEGIN
  {1.469,1.556,1.651,1.753,1.861},{1.476,1.560,1.650,1.747,1.850},
  {1.483,1.563,1.650,1.743,1.841},{1.489,1.567,1.650,1.739,1.833}
  };
- dl:=tabL(R4N-5,R4K); du:=tabU(R4N-5,R4K);
+ dl:=tabL(R4N-5)(R4K); du:=tabU(R4N-5)(R4K);
  IF dl==0 OR du==0 THEN R2Aviso("No existe valor critico para esta combinacion n,k en la tabla."); RETURN; END;
  dec:=0;
  IF d<dl THEN dec:=1; END;
