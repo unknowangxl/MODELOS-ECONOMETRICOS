@@ -645,7 +645,8 @@ END;
 // Regresion auxiliar de X objetivo respecto a un conjunto de X explicativas.
 R4ModeloX(obj,exp)
 BEGIN
- LOCAL q,i,j,xx,yy,aa,gg,bb,det,yh,ym,sse,sst,e;
+ LOCAL q,i,j,xx,yy,aa,gg;
+ LOCAL bb,det,yh,ym,sse,sst,e;
  q:=SIZE(exp);
  IF q<1 OR R4N<=q+1 THEN RETURN {}; END;
  xx:=MAKEMAT(0,R4N,q+1); yy:=MAKEMAT(0,R4N,1);
