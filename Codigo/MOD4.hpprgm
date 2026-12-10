@@ -554,6 +554,7 @@ BEGIN
  LOCAL fc,ls,ctrl,par;
  IF R4DatosOK<>1 THEN R2Aviso("Primero importe o cree datos."); RETURN; END;
  IF R4K<2 THEN R2Aviso("Se necesitan al menos dos variables independientes."); RETURN; END;
+ IF R4Calcula()==0 THEN R2Aviso("No se puede estimar el modelo: revise n, datos o colinealidad exacta."); RETURN; END;
  mat:=MAKEMAT(0,R4K,R4K);
  FOR a FROM 1 TO R4K DO
   mat(a,a):=1;
