@@ -545,6 +545,30 @@ END;
 
 // 4.7 Diagnostico de multicolinealidad: matriz de correlacion,
 // pruebas t por pares, correlaciones parciales y regresiones auxiliares.
+// Regresion auxiliar de X objetivo respecto a un conjunto de X explicativas.
+R4ModeloX(obj,exp)
+BEGIN
+ LOCAL q,i,j,xx,yy,aa,gg;
+ LOCAL bb,det,yh,ym,sse,sst,e;
+ q:=SIZE(exp);
+ IF q<1 OR R4N<=q+1 THEN RETURN {}; END;
+ xx:=MAKEMAT(0,R4N,q+1); yy:=MAKEMAT(0,R4N,1);
+ FOR i FROM 1 TO R4N DO
+  yy(i,1):=R4X(i,obj); xx(i,1):=1;
+  FOR j FROM 1 TO q DO xx(i,j+1):=R4X(i,exp(j)); END;
+ END;
+ aa:=TRN(xx)*xx; det:=DET(aa);
+ IF ABS(det)<0.0000000001 THEN RETURN {}; END;
+ gg:=TRN(xx)*yy; bb:=aa^(-1)*gg;
+ ym:=0; FOR i FROM 1 TO R4N DO ym:=ym+yy(i,1); END;
+ ym:=ym/R4N; sse:=0; sst:=0;
+ FOR i FROM 1 TO R4N DO
+  yh:=0; FOR j FROM 1 TO q+1 DO yh:=yh+xx(i,j)*bb(j,1); END;
+  e:=yy(i,1)-yh; sse:=sse+e^2; sst:=sst+(yy(i,1)-ym)^2;
+ END;
+ RETURN {sst-sse,sse,sst};
+END;
+
 EXPORT R4Multicol()
 BEGIN
  LOCAL i,j,h,a,b,sx,sy;
@@ -648,30 +672,6 @@ BEGIN
    END;
   END;
  END;
-END;
-
-// Regresion auxiliar de X objetivo respecto a un conjunto de X explicativas.
-R4ModeloX(obj,exp)
-BEGIN
- LOCAL q,i,j,xx,yy,aa,gg;
- LOCAL bb,det,yh,ym,sse,sst,e;
- q:=SIZE(exp);
- IF q<1 OR R4N<=q+1 THEN RETURN {}; END;
- xx:=MAKEMAT(0,R4N,q+1); yy:=MAKEMAT(0,R4N,1);
- FOR i FROM 1 TO R4N DO
-  yy(i,1):=R4X(i,obj); xx(i,1):=1;
-  FOR j FROM 1 TO q DO xx(i,j+1):=R4X(i,exp(j)); END;
- END;
- aa:=TRN(xx)*xx; det:=DET(aa);
- IF ABS(det)<0.0000000001 THEN RETURN {}; END;
- gg:=TRN(xx)*yy; bb:=aa^(-1)*gg;
- ym:=0; FOR i FROM 1 TO R4N DO ym:=ym+yy(i,1); END;
- ym:=ym/R4N; sse:=0; sst:=0;
- FOR i FROM 1 TO R4N DO
-  yh:=0; FOR j FROM 1 TO q+1 DO yh:=yh+xx(i,j)*bb(j,1); END;
-  e:=yy(i,1)-yh; sse:=sse+e^2; sst:=sst+(yy(i,1)-ym)^2;
- END;
- RETURN {sst-sse,sse,sst};
 END;
 
 // Menu de datos ampliado: calcula residuos desde las observaciones originales.
