@@ -283,7 +283,8 @@ END;
 // 4.3 Grafico de ei contra ei-1.
 EXPORT R4Grafica(tipo)
 BEGIN
- LOCAL ok,i,xv,yv,xmin,xmax,ymin,ymax,px,py;
+ LOCAL ok,i,xv,yv,xmin,xmax,ymin,ymax;
+ LOCAL px,py;
  LOCAL tit;
  ok:=R4Calcula();
  IF ok==0 THEN R2Aviso("Primero estime un modelo valido en Datos y residuos."); RETURN; END;
@@ -373,7 +374,8 @@ END;
 // exacta condicional; para muestras mayores usa aproximacion normal.
 EXPORT R4Corridas()
 BEGIN
- LOCAL i,r,sgn,n1,n2,n,mu,va,z;
+ LOCAL i,r,sgn,n1,n2,n,mu,va;
+ LOCAL z;
  LOCAL zc,den,p,pr,lo,hi,cum,tail;
  LOCAL exacta,dec,rr,mm;
  IF R4Calcula()==0 THEN R2Aviso("Primero estime un modelo valido."); RETURN; END;
@@ -443,7 +445,8 @@ END;
 // material (alfa=0.05), para n=6..30 y k=1..5.
 EXPORT R4DurbinWatson()
 BEGIN
- LOCAL i,num,rho,d,dl,du,dec,tabL,tabU;
+ LOCAL i,num,rho,d,dl,du,dec;
+ LOCAL tabL,tabU;
  LOCAL kc;
  IF R4Calcula()==0 THEN R2Aviso("Primero estime un modelo valido."); RETURN; END;
  IF R4N<6 OR R4N>30 OR R4K>5 THEN
@@ -508,8 +511,8 @@ END;
 // Calcula SSR, SSE y SST para un subconjunto de columnas X.
 R4ModeloSub(sel)
 BEGIN
- LOCAL q,i,j,xx,yy,aa,gg,bb;
- LOCAL det,yh,ym,sse,sst,e;
+ LOCAL q,i,j,xx,yy,aa,gg;
+ LOCAL bb,det,yh,ym,sse,sst,e;
  q:=SIZE(sel);
  IF q<1 OR R4N<=q+1 THEN RETURN {}; END;
  xx:=MAKEMAT(0,R4N,q+1); yy:=MAKEMAT(0,R4N,1);
@@ -537,7 +540,8 @@ END;
 // pruebas t por pares, correlaciones parciales y regresiones auxiliares.
 EXPORT R4Multicol()
 BEGIN
- LOCAL i,j,h,a,b,sx,sy,sxx,syy;
+ LOCAL i,j,h,a,b,sx,sy;
+ LOCAL sxx,syy;
  LOCAL sxy,rr,tv,tc,df,mat,inv;
  LOCAL det,sel,rest,res0,res1,r2,vif,fv;
  LOCAL fc,ls,ctrl,par;
