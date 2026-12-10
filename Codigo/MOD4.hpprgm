@@ -546,16 +546,16 @@ END;
 // 4.7 Diagnostico de multicolinealidad: matriz de correlacion,
 // pruebas t por pares, correlaciones parciales y regresiones auxiliares.
 // Regresion auxiliar de X objetivo respecto a un conjunto de X explicativas.
-R4ModeloX(obj,exp)
+R4ModeloX(obj,listaX)
 BEGIN
  LOCAL q,i,j,xx,yy,aa,gg;
  LOCAL bb,det,yh,ym,sse,sst,e;
- q:=SIZE(exp);
+ q:=SIZE(listaX);
  IF q<1 OR R4N<=q+1 THEN RETURN {}; END;
  xx:=MAKEMAT(0,R4N,q+1); yy:=MAKEMAT(0,R4N,1);
  FOR i FROM 1 TO R4N DO
   yy(i,1):=R4X(i,obj); xx(i,1):=1;
-  FOR j FROM 1 TO q DO xx(i,j+1):=R4X(i,exp(j)); END;
+  FOR j FROM 1 TO q DO xx(i,j+1):=R4X(i,listaX(j)); END;
  END;
  aa:=TRN(xx)*xx; det:=DET(aa);
  IF ABS(det)<0.0000000001 THEN RETURN {}; END;
