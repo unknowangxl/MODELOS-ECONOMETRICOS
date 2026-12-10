@@ -219,7 +219,7 @@ BEGIN
     {"Datos y modelo (lineal/no lineal)","1.1 IC para beta0","1.2 IC para beta1","1.3 Prediccion","1.4 Utilidad del modelo (T)","1.5 Estadistico F (ANOVA)","1.6 Prueba de linealidad","1.7 Modelos no lineales"},
     {"Datos y modelo (lineal/no lineal)","2.1 Metodo matricial","2.2 IC para betai","2.3 Prueba de hipotesis betai","2.4 Poder predictivo (ANOVA)","2.5 Prediccion","2.6 Adicion de variables (F)"},
     {"Datos y modelo de correlacion","3.1 Inferencia estadistica (T)","3.2 Para un valor exacto (Z)","3.3 IC para rho y:x","3.4 Matriz correl. lineal simple","3.5 Correlacion lineal multiple","3.6 Determinacion lineal multiple","3.7 Inferencia estadistica (T)","3.8 Para un valor especifico (Z)","3.9 IC para rho multiple","3.10 Correlacion parcial simple","3.11 Matriz correl. parcial","3.12 Inferencia parcial (F)","3.13 IC para rho parcial","Mejor modelo de primer orden"},
-    {"Datos y residuos","4.1 Heteroced.: grafica Yhat-e2","4.2 Heteroced.: Goldfeld-Quandt","4.3 Autocorr.: grafica ei-1 vs ei","4.4 Autocorr.: corridas n<15","4.5 Autocorr.: corridas n>15","4.6 Autocorr.: Durbin-Watson","4.7 Multicolinealidad: correlacion"}
+    {"Datos y residuos","4.1 Heteroced.: grafica Yhat-e2","4.2 Heteroced.: Goldfeld-Quandt","4.3 Autocorr.: grafica ei-1 vs ei","4.4 Autocorr.: corridas n1,n2<=15","4.5 Autocorr.: corridas si n1/n2>15","4.6 Autocorr.: Durbin-Watson","4.7 Multicolinealidad: correlacion"}
   };
   m:=1;
   fin:=0;
