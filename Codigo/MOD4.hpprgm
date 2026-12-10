@@ -224,8 +224,447 @@ BEGIN
  UNTIL fin==1;
 END;
 
+
+// ================================================================
+// FASE 2 - PRUEBAS DE HETEROCEDASTICIDAD Y AUTOCORRELACION
+// FASE 3 - MULTICOLINEALIDAD: CORRELACIONES Y REGRESIONES AUXILIARES
+// ================================================================
+
+// Devuelve varianza residual de una submuestra definida por posiciones
+// en el vector de orden ord. Cada grupo se estima con intercepto y k X.
+R4VarGrupo(a,b,ord)
+BEGIN
+ LOCAL nn,i,j,det,ym,yh,e,sse;
+ LOCAL dd,aa,gg,bb,yy;
+ nn:=b-a+1;
+ IF nn<=R4K+1 THEN RETURN -1; END;
+ dd:=MAKEMAT(0,nn,R4K+1);
+ yy:=MAKEMAT(0,nn,1);
+ FOR i FROM 1 TO nn DO
+  yy(i,1):=R4Y(ord(a+i-1),1);
+  dd(i,1):=1;
+  FOR j FROM 1 TO R4K DO
+   dd(i,j+1):=R4X(ord(a+i-1),j);
+  END;
+ END;
+ aa:=TRN(dd)*dd;
+ det:=DET(aa);
+ IF ABS(det)<0.0000000001 THEN RETURN -1; END;
+ gg:=TRN(dd)*yy;
+ bb:=aa^(-1)*gg;
+ sse:=0;
+ FOR i FROM 1 TO nn DO
+  yh:=0;
+  FOR j FROM 1 TO R4K+1 DO yh:=yh+dd(i,j)*bb(j,1); END;
+  e:=yy(i,1)-yh;
+  sse:=sse+e^2;
+ END;
+ RETURN sse/(nn-R4K-1);
+END;
+
+// Ordena internamente los indices por la variable X seleccionada.
+// No modifica la tabla original.
+R4Ordena(col)
+BEGIN
+ LOCAL ord,i,j,tmp;
+ ord:={};
+ FOR i FROM 1 TO R4N DO ord:=CONCAT(ord,{i}); END;
+ FOR i FROM 1 TO R4N-1 DO
+  FOR j FROM 1 TO R4N-i DO
+   IF R4X(ord(j),col)>R4X(ord(j+1),col) THEN
+    tmp:=ord(j); ord(j):=ord(j+1); ord(j+1):=tmp;
+   END;
+  END;
+ END;
+ RETURN ord;
+END;
+
+// 4.1 Grafico de residuos cuadrados contra Y estimada.
+// 4.3 Grafico de ei contra ei-1.
+EXPORT R4Grafica(tipo)
+BEGIN
+ LOCAL ok,i,xv,yv,xmin,xmax,ymin,ymax,px,py;
+ LOCAL tit;
+ ok:=R4Calcula();
+ IF ok==0 THEN R2Aviso("Primero estime un modelo valido en Datos y residuos."); RETURN; END;
+ IF tipo==1 THEN
+  tit:="HETEROCEDASTICIDAD: e2 vs YHAT";
+ ELSE
+  tit:="AUTOCORRELACION: ei vs ei-1";
+ END;
+ xmin:=1E99; xmax:=-1E99; ymin:=1E99; ymax:=-1E99;
+ FOR i FROM 1 TO R4N DO
+  IF tipo==1 THEN xv:=R4YH(i,1); yv:=R4E2(i,1);
+  ELSE
+   IF i>1 THEN xv:=R4ELag(i,1); yv:=R4E(i,1); ELSE xv:=0; yv:=R4E(i,1); END;
+  END;
+  xmin:=MIN(xmin,xv); xmax:=MAX(xmax,xv);
+  ymin:=MIN(ymin,yv); ymax:=MAX(ymax,yv);
+ END;
+ IF xmax==xmin THEN xmax:=xmin+1; END;
+ IF ymax==ymin THEN ymax:=ymin+1; END;
+ RECT_P(G1,0,0,319,239,RGB(8,16,40),RGB(8,16,40));
+ R2Cab(tit,RGB(255,215,0),3);
+ LINE_P(G1,25,55,25,194,RGB(220,230,255));
+ LINE_P(G1,25,194,305,194,RGB(220,230,255));
+ TEXTOUT_P("Y",G1,7,55,2,RGB(255,255,255));
+ TEXTOUT_P("X",G1,295,199,2,RGB(255,255,255));
+ FOR i FROM 1 TO R4N DO
+  IF tipo==1 THEN xv:=R4YH(i,1); yv:=R4E2(i,1);
+  ELSE
+   IF i>1 THEN xv:=R4ELag(i,1); yv:=R4E(i,1); ELSE xv:=R4E(i,1); yv:=R4E(i,1); END;
+  END;
+  px:=25+IP(278*(xv-xmin)/(xmax-xmin));
+  py:=194-IP(136*(yv-ymin)/(ymax-ymin));
+  RECT_P(G1,px-2,py-2,px+2,py+2,RGB(0,230,255),RGB(0,230,255));
+ END;
+ TEXTOUT_P("n="+STRING(R4N),G1,8,207,2,RGB(255,215,0));
+ TEXTOUT_P("Min X="+STRING(ROUND(xmin,2)),G1,65,207,1,RGB(220,230,255));
+ TEXTOUT_P("Max X="+STRING(ROUND(xmax,2)),G1,190,207,1,RGB(220,230,255));
+ R2Pie("Pulsa una tecla para volver");
+ BLIT_P(G0,G1);
+ R2Espera();
+END;
+
+// 4.2 Goldfeld-Quandt: ordena por una X, separa A y B y estima
+// una regresion independiente en cada grupo.
+EXPORT R4Goldfeld()
+BEGIN
+ LOCAL col,n1,n2,gap,ord,sa,sb,fv,fl,fu,df1,df2;
+ IF R4Calcula()==0 THEN R2Aviso("Primero estime un modelo valido."); RETURN; END;
+ col:=R2Elige("ORDENAR LA MUESTRA POR",{"X1","X2","X3","X4","X5"});
+ IF col==0 OR col>R4K THEN RETURN; END;
+ n1:=R2NumEdit("Tamano del grupo A",IP(R4N/2));
+ IF R2Cancel==1 THEN RETURN; END;
+ n2:=R2NumEdit("Tamano del grupo B",IP(R4N/2));
+ IF R2Cancel==1 THEN RETURN; END;
+ gap:=R4N-n1-n2;
+ IF n1<=R4K+1 OR n2<=R4K+1 OR gap<0 OR IP(n1)<>n1 OR IP(n2)<>n2 THEN
+  R2Aviso("Grupos invalidos: cada grupo debe tener mas de k+1 datos y A+B<=n.");
+  RETURN;
+ END;
+ ord:=R4Ordena(col);
+ sa:=R4VarGrupo(1,n1,ord);
+ sb:=R4VarGrupo(R4N-n2+1,R4N,ord);
+ IF sa<=0 OR sb<=0 THEN R2Aviso("No se pudo estimar la varianza de algun grupo."); RETURN; END;
+ fv:=sb/sa; df1:=n2-R4K-1; df2:=n1-R4K-1;
+ fl:=FISHER_ICDF(df1,df2,RmAlpha/2);
+ fu:=FISHER_ICDF(df1,df2,1-RmAlpha/2);
+ R2Ver("4.2 PRUEBA GOLDFELD-QUANDT",{
+  "H0: varianza A = varianza B",
+  "H1: varianza A <> varianza B",
+  "Orden: X"+STRING(col)+" ascendente",
+  "Grupo A: primeras "+STRING(n1)+" filas",
+  "Grupo B: ultimas "+STRING(n2)+" filas",
+  "Filas centrales omitidas = "+STRING(gap),
+  "sA^2 = "+R2Fmt(sa,6),
+  "sB^2 = "+R2Fmt(sb,6),
+  "F = sB^2/sA^2 = "+R2Fmt(fv,6),
+  "gl numerador = "+STRING(df1),
+  "gl denominador = "+STRING(df2),
+  "F inferior = "+R2Fmt(fl,5),
+  "F superior = "+R2Fmt(fu,5),
+  IFTE(fv<fl OR fv>fu,"Rechazar H0: sospecha de heterocedasticidad","No rechazar H0: no se detecta diferencia")
+ });
+END;
+
+// 4.4/4.5 Prueba de corridas. Para n1,n2<=15 calcula la distribucion
+// exacta condicional; para muestras mayores usa aproximacion normal.
+EXPORT R4Corridas()
+BEGIN
+ LOCAL i,r,sgn,n1,n2,n,mu,va,z,zc,den,p,pr,lo,hi,cum,tail;
+ LOCAL exacta,dec,rr,mm;
+ IF R4Calcula()==0 THEN R2Aviso("Primero estime un modelo valido."); RETURN; END;
+ n1:=0; n2:=0; r:=0; sgn:=0;
+ FOR i FROM 1 TO R4N DO
+  IF R4E(i,1)>0 THEN
+   IF sgn<>1 THEN r:=r+1; END;
+   sgn:=1; n1:=n1+1;
+  ELSE
+   IF sgn<>-1 THEN r:=r+1; END;
+   sgn:=-1; n2:=n2+1;
+  END;
+ END;
+ n:=n1+n2;
+ IF n1==0 OR n2==0 THEN R2Aviso("Todos los residuos tienen el mismo signo; prueba no informativa."); RETURN; END;
+ exacta:=n1<=15 AND n2<=15;
+ IF exacta THEN
+  den:=COMB(n,n1); lo:=0; hi:=n+1; cum:=0; tail:=0;
+  FOR rr FROM 2 TO n DO
+   mm:=IP(rr/2);
+   IF IP(rr/2)==rr/2 THEN
+    p:=2*COMB(n1-1,mm-1)*COMB(n2-1,mm-1)/den;
+   ELSE
+    p:=(COMB(n1-1,mm)*COMB(n2-1,mm-1)+COMB(n1-1,mm-1)*COMB(n2-1,mm))/den;
+   END;
+   IF rr<=r THEN cum:=cum+p; END;
+   IF rr>=r THEN tail:=tail+p; END;
+   IF cum<=0.025 THEN lo:=rr; END;
+   IF tail<=0.025 AND hi==n+1 THEN hi:=rr; END;
+  END;
+  dec:=r<=lo OR r>=hi;
+  R2Ver("4.4 CORRIDAS: PRUEBA EXACTA",{
+   "H0: la secuencia de residuos es aleatoria",
+   "H1: la secuencia no es aleatoria",
+   "Signo +: ei > 0; signo -: ei <= 0",
+   "n1 (+) = "+STRING(n1),
+   "n2 (-) = "+STRING(n2),
+   "Numero de corridas R = "+STRING(r),
+   "Alfa = 0.05 (tabla exacta equivalente)",
+   "Limite inferior = "+STRING(lo),
+   "Limite superior = "+STRING(hi),
+   IFTE(dec,"Rechazar H0: secuencia no aleatoria","No rechazar H0: no se detecta falta de aleatoriedad")
+  });
+ ELSE
+  mu:=2*n1*n2/n+1;
+  va:=2*n1*n2*(2*n1*n2-n)/(n^2*(n-1));
+  IF va<=0 THEN R2Aviso("Varianza de corridas no valida."); RETURN; END;
+  z:=(r-mu)/SQRT(va);
+  zc:=NORMALD_ICDF(0,1,1-RmAlpha/2);
+  dec:=ABS(z)>zc;
+  R2Ver("4.5 CORRIDAS: APROXIMACION NORMAL",{
+   "H0: la secuencia de residuos es aleatoria",
+   "H1: la secuencia no es aleatoria",
+   "n1 (+) = "+STRING(n1),
+   "n2 (-) = "+STRING(n2),
+   "R = "+STRING(r),
+   "Media estimada = "+R2Fmt(mu,5),
+   "Desv. estandar = "+R2Fmt(SQRT(va),5),
+   "Z calculado = "+R2Fmt(z,5),
+   "Z critico bilateral = +/- "+R2Fmt(zc,5),
+   IFTE(dec,"Rechazar H0: posible autocorrelacion","No rechazar H0: no se detecta autocorrelacion")
+  });
+ END;
+END;
+
+// 4.6 Durbin-Watson. Valores dL y dU reproducidos de la tabla del
+// material (alfa=0.05), para n=6..30 y k=1..5.
+EXPORT R4DurbinWatson()
+BEGIN
+ LOCAL i,num,rho,d,dl,du,dec,tabL,tabU,kc;
+ IF R4Calcula()==0 THEN R2Aviso("Primero estime un modelo valido."); RETURN; END;
+ IF R4N<6 OR R4N>30 OR R4K>5 THEN
+  R2Aviso("La tabla DW del formulario cubre n=6..30 y k=1..5.");
+  RETURN;
+ END;
+ num:=0;
+ FOR i FROM 2 TO R4N DO num:=num+(R4E(i,1)-R4E(i-1,1))^2; END;
+ rho:=0;
+ FOR i FROM 2 TO R4N DO rho:=rho+R4E(i,1)*R4E(i-1,1); END;
+ IF R4SSE<=0 THEN R2Aviso("Suma de cuadrados de residuos igual a cero."); RETURN; END;
+ rho:=rho/R4SSE; d:=num/R4SSE;
+ tabL:={
+ {0.610,0,0,0,0},{0.700,0.467,0,0,0},{0.763,0.559,0.368,0,0},
+ {0.824,0.629,0.455,0.296,0},{0.879,0.697,0.525,0.376,0.243},
+ {0.927,0.658,0.595,0.444,0.316},{0.971,0.812,0.658,0.512,0.379},
+ {1.010,0.861,0.715,0.574,0.445},{1.045,0.905,0.767,0.632,0.505},
+ {1.077,0.946,0.814,0.685,0.562},{1.106,0.982,0.857,0.734,0.615},
+ {1.133,1.015,0.897,0.779,0.664},{1.158,1.046,0.933,0.820,0.710},
+ {1.180,1.074,0.967,0.859,0.752},{1.201,1.100,0.998,0.894,0.792},
+ {1.221,1.125,1.026,0.927,0.829},{1.239,1.147,1.053,0.958,0.863},
+ {1.257,1.168,1.078,0.986,0.895},{1.273,1.188,1.101,1.013,0.925},
+ {1.288,1.206,1.123,1.038,0.953},{1.302,1.224,1.143,1.062,0.979},
+ {1.316,1.240,1.162,1.084,1.004},{1.328,1.255,1.181,1.104,1.028},
+ {1.341,1.270,1.198,1.124,1.050},{1.352,1.284,1.214,1.143,1.071}
+ };
+ tabU:={
+ {1.400,0,0,0,0},{1.356,1.896,0,0,0},{1.332,1.777,2.287,0,0},
+ {1.320,1.699,2.128,2.588,0},{1.320,1.641,2.016,2.414,2.822},
+ {1.324,1.604,1.928,2.283,2.645},{1.331,1.579,1.864,2.177,2.506},
+ {1.340,1.562,1.816,2.094,2.390},{1.350,1.551,1.779,2.030,2.296},
+ {1.361,1.543,1.750,1.977,2.220},{1.371,1.539,1.728,1.935,2.157},
+ {1.381,1.536,1.710,1.900,2.104},{1.391,1.535,1.696,1.872,2.060},
+ {1.401,1.536,1.685,1.848,2.023},{1.411,1.537,1.676,1.828,1.991},
+ {1.420,1.538,1.669,1.812,1.964},{1.429,1.541,1.664,1.797,1.940},
+ {1.437,1.543,1.660,1.785,1.920},{1.446,1.546,1.656,1.775,1.902},
+ {1.454,1.550,1.654,1.767,1.886},{1.461,1.553,1.652,1.759,1.873},
+ {1.469,1.556,1.651,1.753,1.861},{1.476,1.560,1.650,1.747,1.850},
+ {1.483,1.563,1.650,1.743,1.841},{1.489,1.567,1.650,1.739,1.833}
+ };
+ dl:=tabL(R4N-5,R4K); du:=tabU(R4N-5,R4K);
+ IF dl==0 OR du==0 THEN R2Aviso("No existe valor critico para esta combinacion n,k en la tabla."); RETURN; END;
+ dec:=0;
+ IF d<dl THEN dec:=1; END;
+ IF d>4-dl THEN dec:=2; END;
+ R2Ver("4.6 DURBIN-WATSON (ALFA 0.05)",{
+  "H0: rho = 0 (sin autocorrelacion)",
+  "H1: rho <> 0",
+  "rho estimado = "+R2Fmt(rho,6),
+  "d = sum(DE^2)/sum(e^2) = "+R2Fmt(d,6),
+  "dL = "+R2Fmt(dl,3),
+  "dU = "+R2Fmt(du,3),
+  "4-dU = "+R2Fmt(4-du,3),
+  "4-dL = "+R2Fmt(4-dl,3),
+  IFTE(dec==1,"Rechazar H0: autocorrelacion positiva",
+   IFTE(dec==2,"Rechazar H0: autocorrelacion negativa",
+    IFTE(d>du AND d<4-du,"No rechazar H0: sin evidencia de autocorrelacion",
+     "Zona de indecision: no se concluye")))
+ });
+END;
+
+// Calcula SSR, SSE y SST para un subconjunto de columnas X.
+R4ModeloSub(sel)
+BEGIN
+ LOCAL q,i,j,xx,yy,aa,gg,bb,det,yh,ym,sse,sst,e;
+ q:=SIZE(sel);
+ IF q<1 OR R4N<=q+1 THEN RETURN {}; END;
+ xx:=MAKEMAT(0,R4N,q+1); yy:=R4Y;
+ FOR i FROM 1 TO R4N DO
+  xx(i,1):=1;
+  FOR j FROM 1 TO q DO xx(i,j+1):=R4X(i,sel(j)); END;
+ END;
+ aa:=TRN(xx)*xx; det:=DET(aa);
+ IF ABS(det)<0.0000000001 THEN RETURN {}; END;
+ gg:=TRN(xx)*yy; bb:=aa^(-1)*gg;
+ ym:=0;
+ FOR i FROM 1 TO R4N DO ym:=ym+R4Y(i,1); END;
+ ym:=ym/R4N; sse:=0; sst:=0;
+ FOR i FROM 1 TO R4N DO
+  yh:=0;
+  FOR j FROM 1 TO q+1 DO yh:=yh+xx(i,j)*bb(j,1); END;
+  e:=R4Y(i,1)-yh;
+  sse:=sse+e^2; sst:=sst+(R4Y(i,1)-ym)^2;
+ END;
+ RETURN {sst-sse,sse,sst};
+END;
+
+// 4.7 Diagnostico de multicolinealidad: matriz de correlacion,
+// pruebas t por pares, correlaciones parciales y regresiones auxiliares.
+EXPORT R4Multicol()
+BEGIN
+ LOCAL i,j,h,a,b,sx,sy,sxx,syy,sxy,rr,tv,tc,df;
+ LOCAL mat,inv,det,sel,rest,res0,res1,r2,vif,fv,fc;
+ LOCAL ls,ctrl,par;
+ IF R4DatosOK<>1 THEN R2Aviso("Primero importe o cree datos."); RETURN; END;
+ IF R4K<2 THEN R2Aviso("Se necesitan al menos dos variables independientes."); RETURN; END;
+ mat:=MAKEMAT(0,R4K,R4K);
+ FOR a FROM 1 TO R4K DO
+  mat(a,a):=1;
+  FOR b FROM a+1 TO R4K DO
+   sx:=0; sy:=0; sxx:=0; syy:=0; sxy:=0;
+   FOR i FROM 1 TO R4N DO
+    sx:=sx+R4X(i,a); sy:=sy+R4X(i,b);
+    sxx:=sxx+R4X(i,a)^2; syy:=syy+R4X(i,b)^2;
+    sxy:=sxy+R4X(i,a)*R4X(i,b);
+   END;
+   sxx:=sxx-sx^2/R4N; syy:=syy-sy^2/R4N; sxy:=sxy-sx*sy/R4N;
+   IF sxx<=0 OR syy<=0 THEN R2Aviso("Hay una X constante; no se puede calcular correlacion."); RETURN; END;
+   rr:=sxy/SQRT(sxx*syy);
+   mat(a,b):=rr; mat(b,a):=rr;
+  END;
+ END;
+ R2VerM("4.7 MATRIZ CORRELACION ENTRE X",mat,R4K,R4K);
+ df:=R4N-2; tc:=STUDENT_ICDF(df,1-RmAlpha/2);
+ ls:={"PRUEBAS DE CORRELACION SIMPLE ENTRE REGRESORES","H0: rho(Xi,Xj)=0","H1: rho(Xi,Xj)<>0","Alfa = "+R2Fmt(RmAlpha,4)};
+ FOR a FROM 1 TO R4K DO
+  FOR b FROM a+1 TO R4K DO
+   rr:=mat(a,b);
+   IF ABS(rr)>=1 THEN tv:=1E99; ELSE tv:=rr*SQRT(df)/SQRT(1-rr^2); END;
+   ls:=CONCAT(ls,{"X"+STRING(a)+" con X"+STRING(b)+": r="+R2Fmt(rr,5),
+    "T calculado="+R2Fmt(tv,5)+"; T critico=+/-"+R2Fmt(tc,5),
+    IFTE(ABS(tv)>tc,"Correlacion estadisticamente significativa","No significativa")});
+  END;
+ END;
+ R2Ver("CORRELACIONES SIMPLES: PRUEBA T",ls);
+ // Parciales: inversa de la matriz de correlaciones X.
+ det:=DET(mat);
+ IF ABS(det)>0.0000000001 THEN
+  inv:=mat^(-1);
+  ls:={"CORRELACIONES PARCIALES ENTRE X","Controlando las restantes variables"};
+  FOR a FROM 1 TO R4K DO
+   FOR b FROM a+1 TO R4K DO
+    par:=-inv(a,b)/SQRT(inv(a,a)*inv(b,b));
+    ls:=CONCAT(ls,{"r X"+STRING(a)+",X"+STRING(b)+" / resto = "+R2Fmt(par,6)});
+   END;
+  END;
+  R2Ver("CORRELACIONES PARCIALES",ls);
+ ELSE
+  R2Aviso("Matriz de correlaciones singular: no se pueden obtener todas las parciales.");
+ END;
+ // Regresiones auxiliares: cada X se explica por las restantes.
+ FOR h FROM 1 TO R4K DO
+  sel:={}; rest:={};
+  FOR j FROM 1 TO R4K DO
+   IF j==h THEN sel:=CONCAT(sel,{j}); ELSE rest:=CONCAT(rest,{j}); END;
+  END;
+  res1:=R4ModeloX(h,rest);
+  IF SIZE(res1)>=3 THEN
+   r2:=res1(1)/res1(3);
+   IF r2<0 THEN r2:=0; END;
+   IF r2>=1 THEN vif:=1E99; ELSE vif:=1/(1-r2); END;
+   IF SIZE(rest)>0 AND R4N>SIZE(rest)+1 AND r2<1 THEN
+    fv:=(r2/SIZE(rest))/((1-r2)/(R4N-SIZE(rest)-1));
+    fc:=FISHER_ICDF(SIZE(rest),R4N-SIZE(rest)-1,1-RmAlpha);
+   ELSE fv:=0; fc:=0; END;
+   R2Ver("REGRESION AUXILIAR: X"+STRING(h),{
+    "Variable dependiente: X"+STRING(h),
+    "Regresores: "+STRING(rest),
+    "R2 auxiliar = "+R2Fmt(r2,6),
+    "VIF = 1/(1-R2) = "+R2Fmt(vif,6),
+    "F auxiliar = "+R2Fmt(fv,6),
+    "F critico = "+R2Fmt(fc,6),
+    IFTE(fv>fc AND fc>0,"La regresion auxiliar es significativa","No se detecta significacion auxiliar"),
+    "R2 alto / VIF alto sugieren multicolinealidad."
+   });
+  END;
+ END;
+ // Contraste de aporte individual: modelo completo frente al modelo sin Xi.
+ IF R4Calcula()==1 THEN
+  FOR h FROM 1 TO R4K DO
+   sel:={};
+   FOR j FROM 1 TO R4K DO IF j<>h THEN sel:=CONCAT(sel,{j}); END; END;
+   res0:=R4ModeloSub(sel);
+   res1:=R4ModeloSub({1,2,3,4,5});
+   // El modelo completo debe usar solo las columnas existentes.
+   sel:={}; FOR j FROM 1 TO R4K DO sel:=CONCAT(sel,{j}); END;
+   res1:=R4ModeloSub(sel);
+   IF SIZE(res0)>=3 AND SIZE(res1)>=3 THEN
+    fv:=(res1(1)-res0(1))/(res1(2)/(R4N-R4K-1));
+    fc:=FISHER_ICDF(1,R4N-R4K-1,1-RmAlpha);
+    R2Ver("APORTE INDIVIDUAL DE X"+STRING(h),{
+     "H0: beta"+STRING(h)+" = 0, dado el resto",
+     "H1: beta"+STRING(h)+" <> 0",
+     "F parcial = "+R2Fmt(fv,6),
+     "F critico = "+R2Fmt(fc,6),
+     IFTE(fv>fc,"X"+STRING(h)+" aporta significativamente","X"+STRING(h)+" no aporta significativamente")
+    });
+   END;
+  END;
+ END;
+END;
+
+// Regresion auxiliar de X objetivo respecto a un conjunto de X explicativas.
+R4ModeloX(obj,exp)
+BEGIN
+ LOCAL q,i,j,xx,yy,aa,gg,bb,det,yh,ym,sse,sst,e;
+ q:=SIZE(exp);
+ IF q<1 OR R4N<=q+1 THEN RETURN {}; END;
+ xx:=MAKEMAT(0,R4N,q+1); yy:=MAKEMAT(0,R4N,1);
+ FOR i FROM 1 TO R4N DO
+  yy(i,1):=R4X(i,obj); xx(i,1):=1;
+  FOR j FROM 1 TO q DO xx(i,j+1):=R4X(i,exp(j)); END;
+ END;
+ aa:=TRN(xx)*xx; det:=DET(aa);
+ IF ABS(det)<0.0000000001 THEN RETURN {}; END;
+ gg:=TRN(xx)*yy; bb:=aa^(-1)*gg;
+ ym:=0; FOR i FROM 1 TO R4N DO ym:=ym+yy(i,1); END;
+ ym:=ym/R4N; sse:=0; sst:=0;
+ FOR i FROM 1 TO R4N DO
+  yh:=0; FOR j FROM 1 TO q+1 DO yh:=yh+xx(i,j)*bb(j,1); END;
+  e:=yy(i,1)-yh; sse:=sse+e^2; sst:=sst+(yy(i,1)-ym)^2;
+ END;
+ RETURN {sst-sse,sse,sst};
+END;
+
+// Menu de datos ampliado: calcula residuos desde las observaciones originales.
+
 EXPORT R4Abrir(s)
 BEGIN
  IF s==1 THEN R4DatosMenu(); END;
- IF s>1 THEN R2Aviso("Este apartado se incorporara en la siguiente fase de MOD4."); END;
+ IF s==2 THEN R4Grafica(1); END;
+ IF s==3 THEN R4Goldfeld(); END;
+ IF s==4 THEN R4Grafica(2); END;
+ IF s==5 OR s==6 THEN R4Corridas(); END;
+ IF s==7 THEN R4DurbinWatson(); END;
+ IF s==8 THEN R4Multicol(); END;
 END;
