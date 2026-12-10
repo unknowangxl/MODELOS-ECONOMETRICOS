@@ -1,0 +1,226 @@
+// MODULO 4 - HETEROCEDASTICIDAD, AUTOCORRELACION Y MULTICOLINEALIDAD
+// FASE 1: datos compartidos, estimacion lineal y tabla de residuos.
+// DEPENDENCIAS: MOD1 y MOD2 (R2Aviso, R2Elige, R2NumEdit, R2VerM, RCom*).
+// ORDEN DE COMPILACION: MOD1 -> MOD2 -> MOD3 -> MOD4 -> MENUPRIN.
+
+EXPORT R4N:=10;
+EXPORT R4K:=1;
+EXPORT R4X:=MAKEMAT(0,30,5);
+EXPORT R4Y:=MAKEMAT(0,30,1);
+EXPORT R4D:=MAKEMAT(0,30,6);
+EXPORT R4A:=MAKEMAT(0,6,6);
+EXPORT R4AI:=MAKEMAT(0,6,6);
+EXPORT R4G:=MAKEMAT(0,6,1);
+EXPORT R4B:=MAKEMAT(0,6,1);
+EXPORT R4YH:=MAKEMAT(0,30,1);
+EXPORT R4E:=MAKEMAT(0,30,1);
+EXPORT R4E2:=MAKEMAT(0,30,1);
+EXPORT R4ELag:=MAKEMAT(0,30,1);
+EXPORT R4DE:=MAKEMAT(0,30,1);
+EXPORT R4SSE:=0;
+EXPORT R4SST:=0;
+EXPORT R4SSR:=0;
+EXPORT R4DF:=0;
+EXPORT R4Valido:=0;
+
+R4Reinicia()
+BEGIN
+ R4Valido:=0;
+ R4SSE:=0; R4SST:=0; R4SSR:=0; R4DF:=0;
+ R4B:=MAKEMAT(0,6,1);
+ R4YH:=MAKEMAT(0,30,1);
+ R4E:=MAKEMAT(0,30,1);
+ R4E2:=MAKEMAT(0,30,1);
+ R4ELag:=MAKEMAT(0,30,1);
+ R4DE:=MAKEMAT(0,30,1);
+END;
+
+// Importa unicamente las observaciones originales publicadas por MOD2 o MOD3.
+EXPORT R4Importa()
+BEGIN
+ LOCAL op,i,j;
+ IF RComValido<>1 THEN
+  R2Aviso("No hay datos compartidos. Exporte primero desde MOD2 o MOD3.");
+  RETURN;
+ END;
+ IF RComN<5 OR RComN>30 OR RComK<1 OR RComK>5 THEN
+  R2Aviso("Dimensiones no validas: n=5..30 y k=1..5.");
+  RETURN;
+ END;
+ op:=R2Elige("IMPORTAR DATOS A MOD4",{
+  "SI, reemplazar datos locales ("+STRING(RComN)+" x "+STRING(RComK)+")",
+  "NO, conservar datos actuales"
+ });
+ IF op<>1 THEN RETURN; END;
+ R4N:=RComN; R4K:=RComK;
+ R4X:=MAKEMAT(0,30,5); R4Y:=MAKEMAT(0,30,1);
+ FOR i FROM 1 TO R4N DO
+  R4Y(i,1):=RComY(i,1);
+  FOR j FROM 1 TO R4K DO R4X(i,j):=RComX(i,j); END;
+ END;
+ R4Reinicia();
+ R2Aviso("Datos originales importados a MOD4.");
+END;
+
+// Publica los datos locales para que puedan reutilizarse desde MOD2 o MOD3.
+EXPORT R4Exporta()
+BEGIN
+ LOCAL i,j;
+ IF R4N<5 OR R4N>30 OR R4K<1 OR R4K>5 THEN
+  R2Aviso("No hay una tabla valida para exportar.");
+  RETURN;
+ END;
+ IF R2PublicaDatos(R4N,R4K,R4X,R4Y)==1 THEN
+  R2Aviso("Datos originales de MOD4 publicados en el espacio comun.");
+ END;
+END;
+
+R4Nuevo()
+BEGIN
+ LOCAL k,n,i,j,v;
+ k:=R2Elige("NUMERO DE VARIABLES X",{
+  "1 variable","2 variables","3 variables","4 variables","5 variables"
+ });
+ IF k==0 THEN RETURN; END;
+ REPEAT
+  n:=R2NumEdit("OBSERVACIONES n (5-30)",10);
+  IF R2Cancel==1 THEN RETURN; END;
+  IF n<5 OR n>30 OR IP(n)<>n OR n<=k+1 THEN
+   R2Aviso("Use n entero entre 5 y 30, mayor que k+1.");
+  END;
+ UNTIL n>=5 AND n<=30 AND IP(n)==n AND n>k+1;
+ R4N:=n; R4K:=k;
+ R4X:=MAKEMAT(0,30,5); R4Y:=MAKEMAT(0,30,1);
+ FOR i FROM 1 TO R4N DO
+  FOR j FROM 1 TO R4K DO
+   v:=R2NumEdit("Fila "+STRING(i)+" - X"+STRING(j),0);
+   IF R2Cancel==1 THEN RETURN; END;
+   R4X(i,j):=v;
+  END;
+  v:=R2NumEdit("Fila "+STRING(i)+" - Y",0);
+  IF R2Cancel==1 THEN RETURN; END;
+  R4Y(i,1):=v;
+ END;
+ R4Reinicia();
+ R2Aviso("Tabla de observaciones guardada.");
+END;
+
+// Estima por minimos cuadrados ordinarios el modelo lineal con intercepto.
+EXPORT R4Calcula()
+BEGIN
+ LOCAL i,j,yh,ym,e,det;
+ IF R4N<=R4K+1 THEN RETURN 0; END;
+ R4D:=MAKEMAT(0,30,6);
+ FOR i FROM 1 TO R4N DO
+  R4D(i,1):=1;
+  FOR j FROM 1 TO R4K DO R4D(i,j+1):=R4X(i,j); END;
+ END;
+ R4A:=TRN(R4D)*R4D;
+ det:=DET(R4A);
+ IF ABS(det)<0.0000000001 THEN RETURN 0; END;
+ R4AI:=R4A^(-1);
+ R4G:=TRN(R4D)*R4Y;
+ R4B:=R4AI*R4G;
+ ym:=0;
+ FOR i FROM 1 TO R4N DO ym:=ym+R4Y(i,1); END;
+ ym:=ym/R4N;
+ R4SSE:=0; R4SST:=0;
+ FOR i FROM 1 TO R4N DO
+  yh:=0;
+  FOR j FROM 1 TO R4K+1 DO yh:=yh+R4D(i,j)*R4B(j,1); END;
+  e:=R4Y(i,1)-yh;
+  R4YH(i,1):=yh; R4E(i,1):=e; R4E2(i,1):=e^2;
+  R4ELag(i,1):=0; R4DE(i,1):=0;
+  IF i>1 THEN
+   R4ELag(i,1):=R4E(i-1,1);
+   R4DE(i,1):=R4E(i,1)-R4E(i-1,1);
+  END;
+  R4SSE:=R4SSE+e^2;
+  R4SST:=R4SST+(R4Y(i,1)-ym)^2;
+ END;
+ R4SSR:=R4SST-R4SSE;
+ R4DF:=R4N-R4K-1;
+ R4Valido:=1;
+ RETURN 1;
+END;
+
+R4VerDatos()
+BEGIN
+ LOCAL mat,i,j;
+ mat:=MAKEMAT(0,R4N,R4K+1);
+ FOR i FROM 1 TO R4N DO
+  mat(i,1):=R4Y(i,1);
+  FOR j FROM 1 TO R4K DO mat(i,j+1):=R4X(i,j); END;
+ END;
+ R2VerM("DATOS ORIGINALES: Y Y VARIABLES X",mat,R4N,R4K+1);
+END;
+
+EXPORT R4VerResiduos()
+BEGIN
+ LOCAL mat,i,j;
+ IF R4Calcula()==0 THEN
+  R2Aviso("No se puede estimar: revise datos o colinealidad exacta.");
+  RETURN;
+ END;
+ mat:=MAKEMAT(0,R4N,R4K+6);
+ FOR i FROM 1 TO R4N DO
+  mat(i,1):=R4Y(i,1);
+  FOR j FROM 1 TO R4K DO mat(i,j+1):=R4X(i,j); END;
+  mat(i,R4K+2):=R4YH(i,1);
+  mat(i,R4K+3):=R4E(i,1);
+  mat(i,R4K+4):=R4E2(i,1);
+  mat(i,R4K+5):=R4ELag(i,1);
+  mat(i,R4K+6):=R4DE(i,1);
+ END;
+ R2VerM("TABLA: Y, X, YHAT, e, e2, e(-1), DE",mat,R4N,R4K+6);
+ R2Ver("ESTIMACION DEL MODELO LINEAL",{
+  "Modelo: Y = b0 + b1*X1 + ... + bk*Xk",
+  "Observaciones n = "+STRING(R4N),
+  "Variables independientes k = "+STRING(R4K),
+  " ",
+  "Coeficientes estimados:"
+ });
+ FOR i FROM 1 TO R4K+1 DO
+  R2Ver("COEFICIENTE b"+STRING(i-1),{
+   "b"+STRING(i-1)+" = "+STRING(ROUND(R4B(i,1),6))
+  });
+ END;
+ R2Ver("RESUMEN DE RESIDUOS",{
+  "SSE = sum(ei^2) = "+STRING(ROUND(R4SSE,6)),
+  "SST = "+STRING(ROUND(R4SST,6)),
+  "SSR = "+STRING(ROUND(R4SSR,6)),
+  "gl error = n-k-1 = "+STRING(R4DF),
+  "e(i) = Yi - Yhat(i)",
+  "e2 = e(i)^2",
+  "e(-1) = residuo anterior",
+  "DE = e(i)-e(i-1)"
+ });
+END;
+
+R4DatosMenu()
+BEGIN
+ LOCAL op,fin;
+ fin:=0;
+ REPEAT
+  op:=R2Elige("MODULO 4: DATOS Y RESIDUOS",{
+   "1 Importar datos desde MOD2/MOD3",
+   "2 Introducir nueva tabla",
+   "3 Ver tabla de datos originales",
+   "4 Estimar modelo y ver tabla de residuos",
+   "5 Exportar datos al espacio comun",
+   "6 Volver"
+  });
+  IF op==1 THEN R4Importa(); END;
+  IF op==2 THEN R4Nuevo(); END;
+  IF op==3 THEN R4VerDatos(); END;
+  IF op==4 THEN R4VerResiduos(); END;
+  IF op==5 THEN R4Exporta(); END;
+  IF op==6 OR op==0 THEN fin:=1; END;
+ UNTIL fin==1;
+END;
+
+EXPORT R4Abrir(s)
+BEGIN
+ IF s==1 THEN R4DatosMenu(); END;
+ IF s>1 THEN R2Aviso("Este apartado se incorporara en la siguiente fase de MOD4."); END;
+END;
