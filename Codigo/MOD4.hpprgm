@@ -151,7 +151,13 @@ EXPORT R4Calcula()
 BEGIN
  LOCAL i,j,yh,ym,e,det;
  IF R4DatosOK<>1 OR R4N<=R4K+1 THEN RETURN 0; END;
- R4D:=MAKEMAT(0,30,6);
+ // Ajustar dimensiones al numero real de regresores; columnas nulas
+ // en una matriz fija 30x6 provocan singularidad cuando k<5.
+ R4D:=MAKEMAT(0,R4N,R4K+1);
+ R4A:=MAKEMAT(0,R4K+1,R4K+1);
+ R4AI:=MAKEMAT(0,R4K+1,R4K+1);
+ R4G:=MAKEMAT(0,R4K+1,1);
+ R4B:=MAKEMAT(0,R4K+1,1);
  FOR i FROM 1 TO R4N DO
   R4D(i,1):=1;
   FOR j FROM 1 TO R4K DO R4D(i,j+1):=R4X(i,j); END;
