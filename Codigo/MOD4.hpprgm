@@ -44,7 +44,7 @@ BEGIN
   R2Aviso("No hay datos compartidos. Exporte primero desde MOD2 o MOD3.");
   RETURN;
  END;
- IF RComN<5 OR RComN>30 OR RComK<1 OR RComK>5 THEN
+ IF RComN<5 OR RComN>30 OR RComK<1 OR RComK>5 OR RComN<=RComK+1 THEN
   R2Aviso("Dimensiones no validas: n=5..30 y k=1..5.");
   RETURN;
  END;
