@@ -311,13 +311,13 @@ BEGIN
  TEXTOUT_P("Y",G1,7,55,2,RGB(255,255,255));
  TEXTOUT_P("X",G1,295,199,2,RGB(255,255,255));
  FOR i FROM 1 TO R4N DO
-  IF tipo==1 THEN xv:=R4YH(i,1); yv:=R4E2(i,1);
-  ELSE
-   IF i>1 THEN xv:=R4ELag(i,1); yv:=R4E(i,1); ELSE xv:=R4E(i,1); yv:=R4E(i,1); END;
+  IF tipo==1 OR i>1 THEN
+   IF tipo==1 THEN xv:=R4YH(i,1); yv:=R4E2(i,1);
+   ELSE xv:=R4ELag(i,1); yv:=R4E(i,1); END;
+   px:=25+IP(278*(xv-xmin)/(xmax-xmin));
+   py:=194-IP(136*(yv-ymin)/(ymax-ymin));
+   RECT_P(G1,px-2,py-2,px+2,py+2,RGB(0,230,255),RGB(0,230,255));
   END;
-  px:=25+IP(278*(xv-xmin)/(xmax-xmin));
-  py:=194-IP(136*(yv-ymin)/(ymax-ymin));
-  RECT_P(G1,px-2,py-2,px+2,py+2,RGB(0,230,255),RGB(0,230,255));
  END;
  TEXTOUT_P("n="+STRING(R4N),G1,8,207,2,RGB(255,215,0));
  TEXTOUT_P("Min X="+STRING(ROUND(xmin,2)),G1,65,207,1,RGB(220,230,255));
@@ -370,6 +370,13 @@ BEGIN
  });
 END;
 
+// Combinacion con proteccion para indices imposibles.
+R4Comb(nn,rr)
+BEGIN
+ IF rr<0 OR rr>nn THEN RETURN 0; END;
+ RETURN COMB(nn,rr);
+END;
+
 // 4.4/4.5 Prueba de corridas. Para n1,n2<=15 calcula la distribucion
 // exacta condicional; para muestras mayores usa aproximacion normal.
 EXPORT R4Corridas()
@@ -393,13 +400,13 @@ BEGIN
  IF n1==0 OR n2==0 THEN R2Aviso("Todos los residuos tienen el mismo signo; prueba no informativa."); RETURN; END;
  exacta:=n1<=15 AND n2<=15;
  IF exacta THEN
-  den:=COMB(n,n1); lo:=0; hi:=n+1; cum:=0; tail:=0;
+  den:=R4Comb(n,n1); lo:=0; hi:=n+1; cum:=0; tail:=0;
   FOR rr FROM 2 TO n DO
    mm:=IP(rr/2);
    IF IP(rr/2)==rr/2 THEN
-    p:=2*COMB(n1-1,mm-1)*COMB(n2-1,mm-1)/den;
+    p:=2*R4Comb(n1-1,mm-1)*R4Comb(n2-1,mm-1)/den;
    ELSE
-    p:=(COMB(n1-1,mm)*COMB(n2-1,mm-1)+COMB(n1-1,mm-1)*COMB(n2-1,mm))/den;
+    p:=(R4Comb(n1-1,mm)*R4Comb(n2-1,mm-1)+R4Comb(n1-1,mm-1)*R4Comb(n2-1,mm))/den;
    END;
    IF rr<=r THEN cum:=cum+p; END;
    IF rr>=r THEN tail:=tail+p; END;
