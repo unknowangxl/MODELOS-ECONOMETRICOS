@@ -24,6 +24,43 @@ EXPORT R4DF:=0;
 EXPORT R4Valido:=0;
 EXPORT R4DatosOK:=0;
 
+R4Espera()
+BEGIN
+ LOCAL k,m,p,tocando,x,y,j,c;
+ LOCAL kk;
+ tocando:=0; x:=0; y:=0;
+ kk:={2,12,30,4,19,32,33,34,37,38,39,42,43,44,45,47,48};
+ REPEAT
+  FOR j FROM 1 TO SIZE(kk) DO
+   c:=kk(j);
+   IF ISKEYDOWN(c) THEN
+    REPEAT WAIT(0.02); UNTIL NOT ISKEYDOWN(c);
+    RETURN c;
+   END;
+  END;
+  m:=MOUSE; p:={};
+  IF TYPE(m)==6 THEN IF SIZE(m)>0 THEN p:=m(1); END; END;
+  IF TYPE(p)==6 AND SIZE(p)>=2 THEN
+   x:=p(1); y:=p(2); tocando:=1;
+  ELSE
+   IF tocando==1 THEN TapX:=x; TapY:=y; RETURN 1000; END;
+  END;
+ UNTIL 0;
+END;
+
+R4Cab(t,c,f)
+BEGIN
+ RECT_P(G1,0,0,319,27,c,c);
+ TEXTOUT_P(t,G1,7,5,f,RGB(0,0,0));
+END;
+
+R4Pie(t)
+BEGIN
+ RECT_P(G1,0,219,319,239,RGB(30,40,80),RGB(30,40,80));
+ TEXTOUT_P(t,G1,5,223,3,RGB(210,225,255));
+END;
+
+
 R4Reinicia()
 BEGIN
  R4Valido:=0;
@@ -305,7 +342,7 @@ BEGIN
  IF xmax==xmin THEN xmax:=xmin+1; END;
  IF ymax==ymin THEN ymax:=ymin+1; END;
  RECT_P(G1,0,0,319,239,RGB(8,16,40),RGB(8,16,40));
- R2Cab(tit,RGB(255,215,0),3);
+ R4Cab(tit,RGB(255,215,0),3);
  LINE_P(G1,25,55,25,194,RGB(220,230,255));
  LINE_P(G1,25,194,305,194,RGB(220,230,255));
  TEXTOUT_P("Y",G1,7,55,2,RGB(255,255,255));
@@ -322,9 +359,9 @@ BEGIN
  TEXTOUT_P("n="+STRING(R4N),G1,8,207,2,RGB(255,215,0));
  TEXTOUT_P("Min X="+STRING(ROUND(xmin,2)),G1,65,207,1,RGB(220,230,255));
  TEXTOUT_P("Max X="+STRING(ROUND(xmax,2)),G1,190,207,1,RGB(220,230,255));
- R2Pie("Pulsa una tecla para volver");
+ R4Pie("Pulsa una tecla para volver");
  BLIT_P(G0,G1);
- R2Espera();
+ R4Espera();
 END;
 
 // 4.2 Goldfeld-Quandt: ordena por una X, separa A y B y estima
