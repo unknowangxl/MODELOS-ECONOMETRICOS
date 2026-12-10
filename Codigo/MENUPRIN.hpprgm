@@ -107,6 +107,11 @@ BEGIN
     DIMGROB_P(G1,320,240,RGB(8,16,40));
     RETURN;
   END;
+  IF mi==4 THEN
+    R4Abrir(s);
+    DIMGROB_P(G1,320,240,RGB(8,16,40));
+    RETURN;
+  END;
   IF mi==5 THEN
     STARTAPP("FormularioGuia");
     DIMGROB_P(G1,320,240,RGB(8,16,40));
