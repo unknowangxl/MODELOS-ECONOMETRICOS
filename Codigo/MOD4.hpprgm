@@ -275,34 +275,24 @@ END;
 
 // Devuelve varianza residual de una submuestra definida por posiciones
 // en el vector de orden ord. Cada grupo se estima con intercepto y k X.
+// Varianza muestral de Y en el grupo, segun Goldfeld-Quandt
+// de la bibliografia: S^2 = sum((Yi-Ybarra)^2)/(n-1).
 R4VarGrupo(a,b,ord)
 BEGIN
- LOCAL nn,i,j,det,ym,yh,e,sse;
- LOCAL dd,aa,gg,bb,yy;
+ LOCAL nn,i,ym,dy,sv;
  nn:=b-a+1;
- IF nn<=R4K+1 THEN RETURN -1; END;
- dd:=MAKEMAT(0,nn,R4K+1);
- yy:=MAKEMAT(0,nn,1);
- FOR i FROM 1 TO nn DO
-  yy(i,1):=R4Y(ord(a+i-1),1);
-  dd(i,1):=1;
-  FOR j FROM 1 TO R4K DO
-   dd(i,j+1):=R4X(ord(a+i-1),j);
-  END;
+ IF nn<=1 THEN RETURN -1; END;
+ ym:=0;
+ FOR i FROM a TO b DO
+  ym:=ym+R4Y(ord(i),1);
  END;
- aa:=TRN(dd)*dd;
- det:=DET(aa);
- IF ABS(det)<0.0000000001 THEN RETURN -1; END;
- gg:=TRN(dd)*yy;
- bb:=aa^(-1)*gg;
- sse:=0;
- FOR i FROM 1 TO nn DO
-  yh:=0;
-  FOR j FROM 1 TO R4K+1 DO yh:=yh+dd(i,j)*bb(j,1); END;
-  e:=yy(i,1)-yh;
-  sse:=sse+e^2;
+ ym:=ym/nn;
+ sv:=0;
+ FOR i FROM a TO b DO
+  dy:=R4Y(ord(i),1)-ym;
+  sv:=sv+dy^2;
  END;
- RETURN sse/(nn-R4K-1);
+ RETURN sv/(nn-1);
 END;
 
 // Ordena internamente los indices por la variable X seleccionada.
