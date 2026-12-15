@@ -273,53 +273,36 @@ END;
 // FASE 3 - MULTICOLINEALIDAD: CORRELACIONES Y REGRESIONES AUXILIARES
 // ================================================================
 
-// Devuelve varianza residual de una submuestra definida por posiciones
-// en el vector de orden ord. Cada grupo se estima con intercepto y k X.
-R4VarGrupo(a,b,ord)
+// Media de Y para las filas del grupo indicado.
+R4MediaGrupo(a,b)
 BEGIN
- LOCAL nn,i,j,det,ym,yh,e,sse;
- LOCAL dd,aa,gg,bb,yy;
+ LOCAL i,nn,sm;
  nn:=b-a+1;
- IF nn<=R4K+1 THEN RETURN -1; END;
- dd:=MAKEMAT(0,nn,R4K+1);
- yy:=MAKEMAT(0,nn,1);
- FOR i FROM 1 TO nn DO
-  yy(i,1):=R4Y(ord(a+i-1),1);
-  dd(i,1):=1;
-  FOR j FROM 1 TO R4K DO
-   dd(i,j+1):=R4X(ord(a+i-1),j);
-  END;
- END;
- aa:=TRN(dd)*dd;
- det:=DET(aa);
- IF ABS(det)<0.0000000001 THEN RETURN -1; END;
- gg:=TRN(dd)*yy;
- bb:=aa^(-1)*gg;
- sse:=0;
- FOR i FROM 1 TO nn DO
-  yh:=0;
-  FOR j FROM 1 TO R4K+1 DO yh:=yh+dd(i,j)*bb(j,1); END;
-  e:=yy(i,1)-yh;
-  sse:=sse+e^2;
- END;
- RETURN sse/(nn-R4K-1);
+ IF nn<=0 THEN RETURN 0; END;
+ sm:=0;
+ FOR i FROM a TO b DO sm:=sm+R4Y(i,1); END;
+ RETURN sm/nn;
 END;
 
-// Ordena internamente los indices por la variable X seleccionada.
-// No modifica la tabla original.
-R4Ordena(col)
+// Varianza muestral de Y en las filas indicadas.
+// Goldfeld-Quandt segun el procedimiento y los ejemplos
+// de la bibliografia: S^2=sum((Yi-Ybarra)^2)/(n_grupo-1).
+R4VarGrupo(a,b)
 BEGIN
- LOCAL ord,i,j,tmp;
- ord:={};
- FOR i FROM 1 TO R4N DO ord:=CONCAT(ord,{i}); END;
- FOR i FROM 1 TO R4N-1 DO
-  FOR j FROM 1 TO R4N-i DO
-   IF R4X(ord(j),col)>R4X(ord(j+1),col) THEN
-    tmp:=ord(j); ord(j):=ord(j+1); ord(j+1):=tmp;
-   END;
-  END;
+ LOCAL nn,i,ym,dy,sv;
+ nn:=b-a+1;
+ IF nn<=1 THEN RETURN -1; END;
+ ym:=0;
+ FOR i FROM a TO b DO
+  ym:=ym+R4Y(i,1);
  END;
- RETURN ord;
+ ym:=ym/nn;
+ sv:=0;
+ FOR i FROM a TO b DO
+  dy:=R4Y(i,1)-ym;
+  sv:=sv+dy^2;
+ END;
+ RETURN sv/(nn-1);
 END;
 
 // 4.1 Grafico de residuos cuadrados contra Y estimada.
@@ -374,39 +357,49 @@ END;
 // una regresion independiente en cada grupo.
 EXPORT R4Goldfeld()
 BEGIN
- LOCAL col,n1,n2,gap,ord,sa,sb;
+ LOCAL n1,n2,gap,sa,sb;
  LOCAL fv,fl,fu,df1,df2;
- IF R4Calcula()==0 THEN R2Aviso("Primero estime un modelo valido."); RETURN; END;
- col:=R2Elige("ORDENAR LA MUESTRA POR",{"X1","X2","X3","X4","X5"});
- IF col==0 OR col>R4K THEN RETURN; END;
+ IF R4DatosOK<>1 THEN
+  R2Aviso("Primero importe o introduzca una tabla de datos.");
+  RETURN;
+ END;
  n1:=R2NumEdit("Tamano del grupo A",IP(R4N/2));
  IF R2Cancel==1 THEN RETURN; END;
  n2:=R2NumEdit("Tamano del grupo B",IP(R4N/2));
  IF R2Cancel==1 THEN RETURN; END;
  gap:=R4N-n1-n2;
- IF n1<=R4K+1 OR n2<=R4K+1 OR gap<0 OR IP(n1)<>n1 OR IP(n2)<>n2 THEN
-  R2Aviso("Grupos invalidos: cada grupo debe tener mas de k+1 datos y A+B<=n.");
+ IF n1<3 OR n2<3 OR gap<0 OR IP(n1)<>n1 OR IP(n2)<>n2 THEN
+  R2Aviso("Grupos invalidos: cada grupo requiere al menos 3 datos y A+B<=n.");
   RETURN;
  END;
- ord:=R4Ordena(col);
- sa:=R4VarGrupo(1,n1,ord);
- sb:=R4VarGrupo(R4N-n2+1,R4N,ord);
- IF sa<=0 OR sb<=0 THEN R2Aviso("No se pudo estimar la varianza de algun grupo."); RETURN; END;
- fv:=sb/sa; df1:=n2-R4K-1; df2:=n1-R4K-1;
+ // Se conserva el orden original de la tabla:
+ // A = primeras n1 filas; B = ultimas n2 filas.
+ sa:=R4VarGrupo(1,n1);
+ sb:=R4VarGrupo(R4N-n2+1,R4N);
+ IF sa<=0 OR sb<=0 THEN
+  R2Aviso("No se pudo calcular la varianza de algun grupo.");
+  RETURN;
+ END;
+ fv:=sb/sa;
+ // Grados de libertad establecidos en la bibliografia.
+ df1:=n2-2;
+ df2:=n1-2;
  fl:=FISHER_ICDF(df1,df2,RmAlpha/2);
  fu:=FISHER_ICDF(df1,df2,1-RmAlpha/2);
  R2Ver("4.2 PRUEBA GOLDFELD-QUANDT",{
   "H0: varianza A = varianza B",
   "H1: varianza A <> varianza B",
-  "Orden: X"+STRING(col)+" ascendente",
-  "Grupo A: primeras "+STRING(n1)+" filas",
-  "Grupo B: ultimas "+STRING(n2)+" filas",
+  "Orden: filas originales (sin ordenar X)",
+  "Grupo A: filas 1 a "+STRING(n1),
+  "Grupo B: filas "+STRING(R4N-n2+1)+" a "+STRING(R4N),
   "Filas centrales omitidas = "+STRING(gap),
+  "Media Y grupo A = "+R2Fmt(R4MediaGrupo(1,n1),6),
+  "Media Y grupo B = "+R2Fmt(R4MediaGrupo(R4N-n2+1,R4N),6),
   "sA^2 = "+R2Fmt(sa,6),
   "sB^2 = "+R2Fmt(sb,6),
   "F = sB^2/sA^2 = "+R2Fmt(fv,6),
-  "gl numerador = "+STRING(df1),
-  "gl denominador = "+STRING(df2),
+  "gl numerador = n2-2 = "+STRING(df1),
+  "gl denominador = n1-2 = "+STRING(df2),
   "F inferior = "+R2Fmt(fl,5),
   "F superior = "+R2Fmt(fu,5),
   IFTE(fv<fl OR fv>fu,"Rechazar H0: sospecha de heterocedasticidad","No rechazar H0: no se detecta diferencia")
