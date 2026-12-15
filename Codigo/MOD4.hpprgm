@@ -353,8 +353,8 @@ BEGIN
  R4Espera();
 END;
 
-// 4.2 Goldfeld-Quandt: ordena por una X, separa A y B y estima
-// una regresion independiente en cada grupo.
+// 4.2 Goldfeld-Quandt: compara varianzas muestrales de Y
+// en los grupos A y B conservando el orden de la tabla.
 EXPORT R4Goldfeld()
 BEGIN
  LOCAL n1,n2,gap,sa,sb;
@@ -395,6 +395,8 @@ BEGIN
   "Filas centrales omitidas = "+STRING(gap),
   "Media Y grupo A = "+R2Fmt(R4MediaGrupo(1,n1),6),
   "Media Y grupo B = "+R2Fmt(R4MediaGrupo(R4N-n2+1,R4N),6),
+  "SC grupo A = "+R2Fmt(sa*(n1-1),6),
+  "SC grupo B = "+R2Fmt(sb*(n2-1),6),
   "sA^2 = "+R2Fmt(sa,6),
   "sB^2 = "+R2Fmt(sb,6),
   "F = sB^2/sA^2 = "+R2Fmt(fv,6),
