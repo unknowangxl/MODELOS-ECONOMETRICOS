@@ -26,11 +26,11 @@ jobs:
           names = ['MOD1', 'MOD2', 'MOD3', 'MOD4', 'MENUPRIN']
           for name in names:
               raw = Path('Codigo/' + name + '.hpprgm').read_bytes()
-              if raw.startswith(b'\\xff\\xfe') or raw.startswith(b'\\xfe\\xff'):
+              if raw.startswith(b'\xff\xfe') or raw.startswith(b'\xfe\xff'):
                   source = raw.decode('utf-16')
               else:
                   source = raw.decode('utf-8-sig')
-              Path('dist/Fuentes/' + name + '.txt').write_text(source, encoding='utf-8', newline='\\n')
+              Path('dist/Fuentes/' + name + '.txt').write_text(source, encoding='utf-8', newline='\n')
           PY
           cd hp-prime-kit
           python hpprime.py write ../dist/Fuentes/MOD1.txt -o ../dist/Programas/MOD1.hpprgm
