@@ -166,9 +166,11 @@ BEGIN
   END;
   IF encontrado==0 THEN
    nc:=nc+1;
-   IF nc<=4 THEN
-    IF modo==1 THEN M5CA(1,nc):=v; ELSE M5CB(1,nc):=v; END;
+   IF nc>4 THEN
+    IF modo==1 THEN M5NA:=5; ELSE M5NB:=5; END;
+    RETURN 5;
    END;
+   IF modo==1 THEN M5CA(1,nc):=v; ELSE M5CB(1,nc):=v; END;
   END;
  END;
  IF modo==1 THEN M5NA:=nc; ELSE M5NB:=nc; END;
