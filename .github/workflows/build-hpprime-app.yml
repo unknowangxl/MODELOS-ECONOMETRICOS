@@ -1,0 +1,51 @@
+name: Build HP Prime application
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/app-packaging]
+    paths:
+      - 'Codigo/**'
+      - 'Packaging/**'
+      - '.github/workflows/build-hpprime-app.yml'
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: JordiRigau/hp-prime-kit
+          path: hp-prime-kit
+      - name: Build application and programs
+        run: |
+          set -e
+          mkdir -p dist/Programas dist/Fuentes
+          base64 -d Packaging/icon.png.b64 > Packaging/icon.png
+          python - <<'PY'
+          from pathlib import Path
+          names = ['MOD1', 'MOD2', 'MOD3', 'MOD4', 'MENUPRIN']
+          for name in names:
+              raw = Path('Codigo/' + name + '.hpprgm').read_bytes()
+              if raw.startswith(b'\xff\xfe') or raw.startswith(b'\xfe\xff'):
+                  source = raw.decode('utf-16')
+              else:
+                  source = raw.decode('utf-8-sig')
+              Path('dist/Fuentes/' + name + '.txt').write_text(source, encoding='utf-8', newline='\n')
+          PY
+          cd hp-prime-kit
+          python hpprime.py write ../dist/Fuentes/MOD1.txt -o ../dist/Programas/MOD1.hpprgm
+          python hpprime.py write ../dist/Fuentes/MOD2.txt -o ../dist/Programas/MOD2.hpprgm
+          python hpprime.py write ../dist/Fuentes/MOD3.txt -o ../dist/Programas/MOD3.hpprgm
+          python hpprime.py write ../dist/Fuentes/MOD4.txt -o ../dist/Programas/MOD4.hpprgm
+          python hpprime.py write ../dist/Fuentes/MENUPRIN.txt -o ../dist/Programas/MENUPRIN.hpprgm
+          python hpprime.py build 'MODELOS ECONOMÉTRICOS' ../Packaging/APP_START.txt --ppl -o ../dist --icon ../Packaging/icon.png
+          cd ..
+          cp Packaging/README.md dist/README.txt
+          cd dist
+          rm -rf Fuentes
+          zip -r ../MODELOS_ECONOMETRICOS_HPPRIME.zip 'MODELOS ECONOMÉTRICOS.hpappdir' Programas README.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MODELOS_ECONOMETRICOS_HPPRIME
+          path: MODELOS_ECONOMETRICOS_HPPRIME.zip
+          if-no-files-found: error
