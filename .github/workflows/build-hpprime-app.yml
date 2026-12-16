@@ -1,0 +1,38 @@
+name: Build HP Prime application
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/app-packaging]
+    paths:
+      - 'Codigo/**'
+      - 'Packaging/**'
+      - '.github/workflows/build-hpprime-app.yml'
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: JordiRigau/hp-prime-kit
+          path: hp-prime-kit
+      - name: Build application and programs
+        run: |
+          set -e
+          mkdir -p dist/Programas
+          cd hp-prime-kit
+          python hpprime.py write ../Codigo/MOD1.hpprgm -o ../dist/Programas/MOD1.hpprgm
+          python hpprime.py write ../Codigo/MOD2.hpprgm -o ../dist/Programas/MOD2.hpprgm
+          python hpprime.py write ../Codigo/MOD3.hpprgm -o ../dist/Programas/MOD3.hpprgm
+          python hpprime.py write ../Codigo/MOD4.hpprgm -o ../dist/Programas/MOD4.hpprgm
+          python hpprime.py write ../Codigo/MENUPRIN.hpprgm -o ../dist/Programas/MENUPRIN.hpprgm
+          python hpprime.py build MODELOS_ECONOMETRICOS ../Packaging/APP_START.txt --ppl -o ../dist --icon ../Packaging/icon.png
+          cd ..
+          cp Packaging/README.md dist/README.txt
+          cd dist
+          zip -r ../MODELOS_ECONOMETRICOS_HPPRIME.zip MODELOS_ECONOMETRICOS.hpappdir Programas README.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MODELOS_ECONOMETRICOS_HPPRIME
+          path: MODELOS_ECONOMETRICOS_HPPRIME.zip
+          if-no-files-found: error
