@@ -511,7 +511,7 @@ END;
 // material (alfa=0.05), para n=6..30 y k=1..5.
 EXPORT R4DurbinWatson()
 BEGIN
- LOCAL i,num,rho,d,dl,du,dec;
+ LOCAL i,rho,d,dl,du,dec;
  LOCAL tabL,tabU;
  LOCAL kc;
  IF R4Calcula()==0 THEN R2Aviso("Primero estime un modelo valido."); RETURN; END;
@@ -519,12 +519,12 @@ BEGIN
   R2Aviso("La tabla DW del formulario cubre n=6..30 y k=1..5.");
   RETURN;
  END;
- num:=0;
- FOR i FROM 2 TO R4N DO num:=num+(R4E(i,1)-R4E(i-1,1))^2; END;
  rho:=0;
  FOR i FROM 2 TO R4N DO rho:=rho+R4E(i,1)*R4E(i-1,1); END;
  IF R4SSE<=0 THEN R2Aviso("Suma de cuadrados de residuos igual a cero."); RETURN; END;
- rho:=rho/R4SSE; d:=num/R4SSE;
+ rho:=rho/R4SSE;
+ // Se sigue el procedimiento de la bibliografia: d = 2(1-rho estimado).
+ d:=2*(1-rho);
  tabL:=[
  [0.610,0,0,0,0],[0.700,0.467,0,0,0],[0.763,0.559,0.368,0,0],
  [0.824,0.629,0.455,0.296,0],[0.879,0.697,0.525,0.376,0.243],
@@ -562,7 +562,7 @@ BEGIN
   "H0: rho = 0 (sin autocorrelacion)",
   "H1: rho <> 0",
   "rho estimado = "+R2Fmt(rho,6),
-  "d = sum(DE^2)/sum(e^2) = "+R2Fmt(d,6),
+  "d = 2(1-rho) = "+R2Fmt(d,6),
   "dL = "+R2Fmt(dl,3),
   "dU = "+R2Fmt(du,3),
   "4-dU = "+R2Fmt(4-du,3),
