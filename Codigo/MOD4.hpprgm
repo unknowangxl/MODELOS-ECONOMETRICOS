@@ -411,7 +411,7 @@ BEGIN
   sb:=ss/(n2-1);
   IF sa<=0 THEN R2Aviso("La varianza del grupo A es cero; no se puede calcular F."); RETURN; END;
   fv:=sb/sa;
-  df1:=n2-1; df2:=n1-1;
+  df1:=n2-2; df2:=n1-2;
   fl:=FISHER_ICDF(df1,df2,RmAlpha/2);
   fu:=FISHER_ICDF(df1,df2,1-RmAlpha/2);
   R2Ver("4.2 GOLDFELD-QUANDT: SIN ORDENAR",{
@@ -425,8 +425,8 @@ BEGIN
    "sA^2 = "+R2Fmt(sa,6),
    "sB^2 = "+R2Fmt(sb,6),
    "F = sB^2/sA^2 = "+R2Fmt(fv,6),
-   "gl numerador = "+STRING(df1),
-   "gl denominador = "+STRING(df2),
+   "gl numerador (n2-2) = "+STRING(df1),
+   "gl denominador (n1-2) = "+STRING(df2),
    "F inferior = "+R2Fmt(fl,5),
    "F superior = "+R2Fmt(fu,5),
    IFTE(fv<fl OR fv>fu,"Rechazar H0: sospecha de heterocedasticidad","No rechazar H0: no se detecta diferencia")
