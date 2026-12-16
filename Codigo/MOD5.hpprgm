@@ -177,8 +177,8 @@ END;
 
 EXPORT M5Construye()
 BEGIN
- LOCAL i,j,c,ca,cb,ndA,ndB,col,idx;
- LOCAL qv,basecols;
+ LOCAL i,j,c,ca,cb,ndA,ndB;
+ LOCAL col,idx,qv;
  IF M5N<5 OR M5Q1<1 OR M5P<0 THEN
   R2Aviso("Importe datos y configure las variables.");
   RETURN 0;
@@ -284,7 +284,8 @@ END;
 
 EXPORT M5Ajusta(Z,kk)
 BEGIN
- LOCAL A,G,AI,B,i,j,yh,ym,e,ss;
+ LOCAL A,G,AI,B,i,j,yh,ym;
+ LOCAL e,ss;
  IF M5N<=kk THEN RETURN 0; END;
  A:=TRN(Z)*Z;
  IF ABS(DET(A))<0.0000000001 THEN RETURN 0; END;
@@ -310,8 +311,8 @@ END;
 
 EXPORT M5Estima()
 BEGIN
- LOCAL ok,i,op,baseSSR,baseSSE,baseDF,fullSSR,fullSSE,fullDF;
- LOCAL fc,pv,dec;
+ LOCAL ok,i,op,baseSSR,baseSSE,baseDF,fullSSR;
+ LOCAL fullSSE,fullDF,fc,pv,dec;
  IF M5OK<>1 THEN
   IF M5Construye()==0 THEN RETURN; END;
  END;
