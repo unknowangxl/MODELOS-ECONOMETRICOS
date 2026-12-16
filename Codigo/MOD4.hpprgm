@@ -210,7 +210,11 @@ BEGIN
   FOR i FROM 1 TO 6 DO
    IF top+i-1<=nr THEN
     y:=78+(i-1)*22;
-    TEXTOUT_P("R"+STRING(top+i-1),G1,3,y+4,1,RGB(255,215,0));
+    IF tit=="DATOS Y RESIDUOS" AND top+i-1==nr THEN
+     TEXTOUT_P("SUM",G1,1,y+4,1,RGB(255,215,0));
+    ELSE
+     TEXTOUT_P("R"+STRING(top+i-1),G1,3,y+4,1,RGB(255,215,0));
+    END;
     TEXTOUT_P("[",G1,23,y+1,3,RGB(255,255,255));
     FOR j FROM 1 TO cs DO
      x:=34+(j-1)*94;
@@ -258,7 +262,7 @@ BEGIN
   R2Aviso("No se puede estimar: revise datos o colinealidad exacta.");
   RETURN;
  END;
- mat:=MAKEMAT(0,R4N,R4K+6);
+ mat:=MAKEMAT(0,R4N+1,R4K+6);
  heads:={"Y"};
  FOR j FROM 1 TO R4K DO heads:=CONCAT(heads,{"X"+STRING(j)}); END;
  heads:=CONCAT(heads,{"Yhat","e","e^2","e(-1)","e*e(-1)"});
@@ -271,7 +275,14 @@ BEGIN
   mat(i,R4K+5):=R4ELag(i,1);
   mat(i,R4K+6):=R4E(i,1)*R4ELag(i,1);
  END;
- R4VerM("DATOS Y RESIDUOS",mat,R4N,R4K+6,heads);
+ // Sumatoria de cada columna, incluyendo las variables originales y los residuos.
+ FOR j FROM 1 TO R4K+6 DO
+  mat(R4N+1,j):=0;
+  FOR i FROM 1 TO R4N DO
+   mat(R4N+1,j):=mat(R4N+1,j)+mat(i,j);
+  END;
+ END;
+ R4VerM("DATOS Y RESIDUOS",mat,R4N+1,R4K+6,heads);
  R2Ver("ESTIMACION DEL MODELO LINEAL",{
   "Modelo: Y = b0 + b1*X1 + ... + bk*Xk",
   "Observaciones n = "+STRING(R4N),
