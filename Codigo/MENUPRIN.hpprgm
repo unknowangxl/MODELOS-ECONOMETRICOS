@@ -1,3 +1,5 @@
+// ORDEN DE COMPILACION: MOD1 -> MOD2 -> MOD3 -> MOD4 -> MOD5 -> MENUPRIN.
+// MOD5 requiere las funciones y datos compartidos exportados por MOD2.
 MPCabecera(t,c,f)
 BEGIN
   RECT_P(G1,0,0,319,27,c,c);
