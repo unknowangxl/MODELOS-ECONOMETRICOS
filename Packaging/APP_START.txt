@@ -1,4 +1,4 @@
-// APP LAUNCHER - MODELOS ECONOMETRICOS
+// APP LAUNCHER - MODELOS ECONOMÉTRICOS
 // La aplicacion muestra la presentacion y abre MENUPRIN.
 // MENUPRIN y MOD1-MOD4 se instalan como programas independientes.
 
