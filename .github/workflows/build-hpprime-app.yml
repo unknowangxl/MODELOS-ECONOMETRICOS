@@ -27,11 +27,11 @@ jobs:
           python hpprime.py write ../Codigo/MOD3.hpprgm -o ../dist/Programas/MOD3.hpprgm
           python hpprime.py write ../Codigo/MOD4.hpprgm -o ../dist/Programas/MOD4.hpprgm
           python hpprime.py write ../Codigo/MENUPRIN.hpprgm -o ../dist/Programas/MENUPRIN.hpprgm
-          python hpprime.py build MODELOS_ECONOMETRICOS ../Packaging/APP_START.txt --ppl -o ../dist --icon ../Packaging/icon.png
+          python hpprime.py build 'MODELOS ECONOMÉTRICOS' ../Packaging/APP_START.txt --ppl -o ../dist --icon ../Packaging/icon.png
           cd ..
           cp Packaging/README.md dist/README.txt
           cd dist
-          zip -r ../MODELOS_ECONOMETRICOS_HPPRIME.zip MODELOS_ECONOMETRICOS.hpappdir Programas README.txt
+          zip -r ../MODELOS_ECONOMETRICOS_HPPRIME.zip 'MODELOS ECONOMÉTRICOS.hpappdir' Programas README.txt
       - uses: actions/upload-artifact@v4
         with:
           name: MODELOS_ECONOMETRICOS_HPPRIME
