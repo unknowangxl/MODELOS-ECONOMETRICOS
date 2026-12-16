@@ -1,0 +1,33 @@
+// APP LAUNCHER - MODELOS ECONOMETRICOS
+// La aplicacion muestra la presentacion y abre MENUPRIN.
+// MENUPRIN y MOD1-MOD4 se instalan como programas independientes.
+
+EXPORT START()
+BEGIN
+  // Fondo oscuro
+  DIMGROB_P(G1,320,240,RGB(7,9,20));
+  RECT_P(G1,0,0,319,239,RGB(7,9,20),RGB(7,9,20));
+
+  // Marca tipo Instagram: marco degradado simulado por franjas
+  RECT_P(G1,111,38,209,137,RGB(255,125,35),RGB(255,125,35));
+  RECT_P(G1,114,41,206,134,RGB(255,65,115),RGB(255,65,115));
+  RECT_P(G1,117,44,203,131,RGB(155,55,220),RGB(155,55,220));
+  RECT_P(G1,121,48,199,127,RGB(7,9,20),RGB(7,9,20));
+
+  // Lente y punto de la camara
+  ARC_P(G1,160,87,27,RGB(255,105,150));
+  ARC_P(G1,160,87,22,RGB(255,170,65));
+  ARC_P(G1,160,87,17,RGB(7,9,20));
+  ARC_P(G1,190,58,4,RGB(255,190,70));
+
+  // Identidad del proyecto
+  TEXTOUT_P("MODELOS ECONOMETRICOS",G1,45,158,2,RGB(245,245,250));
+  TEXTOUT_P("@unknowangxl",G1,108,190,2,RGB(210,170,245));
+  TEXTOUT_P("HP PRIME",G1,139,216,1,RGB(125,135,160));
+
+  BLIT_P(G0,G1);
+  WAIT(2);
+
+  // Abre el menu principal instalado en el catalogo de programas.
+  MENUPRIN();
+END;
