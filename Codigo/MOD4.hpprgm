@@ -507,8 +507,10 @@ BEGIN
    ELSE
     p:=(R4Comb(n1-1,mm)*R4Comb(n2-1,mm-1)+R4Comb(n1-1,mm-1)*R4Comb(n2-1,mm))/den;
    END;
-   IF rr<=r THEN cum:=cum+p; END;
-   IF rr>=r THEN tail:=tail+p; END;
+   // Acumular la distribucion completa para cada limite candidato.
+   // F(r)=P(R<=r); cola superior=P(R>=r)=1-F(r-1).
+   cum:=cum+p;
+   tail:=1-cum+p;
    IF cum<=0.025 THEN lo:=rr; END;
    IF tail<=0.025 AND hi==n+1 THEN hi:=rr; END;
   END;
