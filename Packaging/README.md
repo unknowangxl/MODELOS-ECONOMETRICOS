@@ -1,7 +1,7 @@
-# MODELOS ECONOMETRICOS — empaquetado HP Prime
+# MODELOS ECONOMÉTRICOS — empaquetado HP Prime
 
 ## Contenido
-- Aplicacion personalizada `MODELOS_ECONOMETRICOS.hpappdir` con icono propio.
+- Aplicacion personalizada `MODELOS ECONOMÉTRICOS.hpappdir` con icono propio.
 - Programa de inicio que muestra una presentacion de 2 segundos y llama a `MENUPRIN()`.
 - Programas de catalogo: MOD1, MOD2, MOD3, MOD4 y MENUPRIN.
 
@@ -9,8 +9,8 @@
 1. Extraer el ZIP.
 2. En HP Connectivity Kit, instalar los programas de la carpeta `Programas` en este orden:
    MOD1, MOD2, MOD3, MOD4 y MENUPRIN.
-3. Arrastrar la carpeta `MODELOS_ECONOMETRICOS.hpappdir` sobre la calculadora en el panel del Connectivity Kit.
-4. Pulsar Apps y abrir MODELOS ECONOMETRICOS.
+3. Arrastrar la carpeta `MODELOS ECONOMÉTRICOS.hpappdir` sobre la calculadora en el panel del Connectivity Kit.
+4. Pulsar Apps y abrir MODELOS ECONOMÉTRICOS.
 
 Los programas se instalan una sola vez; para usar el sistema ya no hay que abrir el catalogo ni ejecutar MENUPRIN manualmente.
 
