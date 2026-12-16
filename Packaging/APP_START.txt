@@ -1,33 +1,28 @@
-// APP LAUNCHER - MODELOS ECONOMÉTRICOS
-// La aplicacion muestra la presentacion y abre MENUPRIN.
-// MENUPRIN y MOD1-MOD4 se instalan como programas independientes.
+// APP LAUNCHER - MODELOS ECONOMETRICOS
+// Presentacion minimalista de 2 segundos y apertura de MENUPRIN.
 
 EXPORT START()
 BEGIN
-  // Fondo oscuro
   DIMGROB_P(G1,320,240,RGB(7,9,20));
   RECT_P(G1,0,0,319,239,RGB(7,9,20),RGB(7,9,20));
 
-  // Marca tipo Instagram: marco degradado simulado por franjas
-  RECT_P(G1,111,38,209,137,RGB(255,125,35),RGB(255,125,35));
-  RECT_P(G1,114,41,206,134,RGB(255,65,115),RGB(255,65,115));
-  RECT_P(G1,117,44,203,131,RGB(155,55,220),RGB(155,55,220));
-  RECT_P(G1,121,48,199,127,RGB(7,9,20),RGB(7,9,20));
+  // Marco de camara estilo Instagram, limpio y centrado.
+  RECT_P(G1,105,22,215,132,RGB(255,125,45),RGB(255,125,45));
+  RECT_P(G1,109,26,211,128,RGB(224,65,135),RGB(224,65,135));
+  RECT_P(G1,113,30,207,124,RGB(145,65,220),RGB(145,65,220));
+  RECT_P(G1,118,35,202,119,RGB(7,9,20),RGB(7,9,20));
 
-  // Lente y punto de la camara
-  ARC_P(G1,160,87,27,RGB(255,105,150));
-  ARC_P(G1,160,87,22,RGB(255,170,65));
-  ARC_P(G1,160,87,17,RGB(7,9,20));
-  ARC_P(G1,190,58,4,RGB(255,190,70));
+  // Una sola lente y el punto superior: evita los anillos dobles.
+  ARC_P(G1,160,77,30,RGB(245,145,205));
+  ARC_P(G1,193,46,5,RGB(255,190,80));
 
-  // Identidad del proyecto
-  TEXTOUT_P("MODELOS ECONOMÉTRICOS",G1,45,158,2,RGB(245,245,250));
-  TEXTOUT_P("@unknowangxl",G1,108,190,2,RGB(210,170,245));
-  TEXTOUT_P("HP PRIME",G1,139,216,1,RGB(125,135,160));
+  // Jerarquia tipografica y firma.
+  TEXTOUT_P("MODELOS ECONOMETRICOS",G1,49,145,2,RGB(245,245,250));
+  TEXTOUT_P("@unknowangxl",G1,108,177,2,RGB(190,155,245));
+  RECT_P(G1,112,207,208,208,RGB(95,75,155),RGB(95,75,155));
+  TEXTOUT_P("ESTADISTICA | ECONOMETRIA",G1,91,216,1,RGB(135,145,175));
 
   BLIT_P(G0,G1);
   WAIT(2);
-
-  // Abre el menu principal instalado en el catalogo de programas.
   MENUPRIN();
 END;
