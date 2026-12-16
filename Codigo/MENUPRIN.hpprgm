@@ -30,9 +30,9 @@ BEGIN
   FOR i FROM 1 TO 6 DO
     y:=30+(i-1)*31;
     IF i==m THEN
-      RECT_P(G1,6,y,313,y+33,RGB(255,255,255),RGB(30,60,130));
+      RECT_P(G1,6,y,313,y+28,RGB(255,255,255),RGB(30,60,130));
     ELSE
-      RECT_P(G1,6,y,313,y+40,RGB(70,80,120),RGB(16,28,64));
+      RECT_P(G1,6,y,313,y+28,RGB(70,80,120),RGB(16,28,64));
     END;
     RECT_P(G1,12,y+3,42,y+30,cols(i),cols(i));
     TEXTOUT_P(STRING(i),G1,22,y+7,3,RGB(0,0,0));
