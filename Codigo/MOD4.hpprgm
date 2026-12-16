@@ -428,6 +428,7 @@ BEGIN
  LOCAL z;
  LOCAL zc,den,p,pr,lo,hi,cum,tail;
  LOCAL exacta,dec,rr,mm;
+ LOCAL total;
  IF R4Calcula()==0 THEN R2Aviso("Primero estime un modelo valido."); RETURN; END;
  n1:=0; n2:=0; r:=0; sgn:=0;
  FOR i FROM 1 TO R4N DO
@@ -446,7 +447,6 @@ BEGIN
   // Distribucion exacta condicional de R dado n1 y n2.
   // Primero se obtiene la probabilidad total de la distribucion.
   den:=R4Comb(n,n1); lo:=0; hi:=n+1; cum:=0; tail:=0;
-  LOCAL total;
   total:=0;
   FOR rr FROM 2 TO n DO
    mm:=IP(rr/2);
