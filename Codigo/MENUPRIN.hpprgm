@@ -244,7 +244,7 @@ BEGIN
       m:=m+1;
       IF m>6 THEN m:=1; END;
     END;
-    IF k==30 THEN IF m==6 THEN MPAbre(6,1,mods(6),cols(6)); ELSE MPSubmenu(m,mods(m),subs(m),cols(m)); END; END;
+    IF k==30 THEN IF m==5 OR m==6 THEN MPAbre(m,1,mods(m),cols(m)); ELSE MPSubmenu(m,mods(m),subs(m),cols(m)); END; END;
     IF k==4 THEN fin:=1; END;
     IF k==1000 THEN
       y:=TapY;
@@ -253,7 +253,7 @@ BEGIN
         i:=IP((y-30)/31)+1;
         IF i>=1 AND i<=6 THEN
           m:=i;
-          IF m==6 THEN MPAbre(6,1,mods(6),cols(6)); ELSE MPSubmenu(m,mods(m),subs(m),cols(m)); END;
+          IF m==5 OR m==6 THEN MPAbre(m,1,mods(m),cols(m)); ELSE MPSubmenu(m,mods(m),subs(m),cols(m)); END;
         END;
       END;
     END;
