@@ -20,6 +20,7 @@ jobs:
         run: |
           set -e
           mkdir -p dist/Programas
+          base64 -d Packaging/icon.png.b64 > Packaging/icon.png
           cd hp-prime-kit
           python hpprime.py write ../Codigo/MOD1.hpprgm -o ../dist/Programas/MOD1.hpprgm
           python hpprime.py write ../Codigo/MOD2.hpprgm -o ../dist/Programas/MOD2.hpprgm
