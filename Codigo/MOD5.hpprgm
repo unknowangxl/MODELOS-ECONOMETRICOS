@@ -1,0 +1,413 @@
+// MODULO 5 - VARIABLES CUALITATIVAS
+// Basado en "Analisis de regresion lineal con variables de naturaleza cualitativa"
+// Rubén Medinaceli O.
+// Dependencias: MOD1 (RmAlpha), MOD2 (R2Elige, R2Aviso, R2Ver, R2VerM,
+// R2Fmt, R2PublicaDatos, R2ImportaDatos, RCom*).
+// Compilar despues de MOD1 y MOD2, antes de MENUPRIN.
+//
+// Alcance de esta version:
+// - Importa datos originales compartidos desde MOD2.
+// - Admite hasta dos variables cualitativas (codificadas numericamente),
+//   cada una con 2 a 4 categorias, y hasta dos variables cuantitativas.
+// - Genera dummies (categorias-1), interacciones cuantitativa-dummy
+//   e interacciones entre las dos variables cualitativas.
+// - Estima el modelo completo y el modelo restringido (solo cuantitativas).
+// - Contrasta conjuntamente si las categorias modifican el modelo.
+// No altera los datos originales importados.
+
+EXPORT M5N:=0;
+EXPORT M5K:=0;
+EXPORT M5X:=MAKEMAT(0,30,5);
+EXPORT M5Y:=MAKEMAT(0,30,1);
+EXPORT M5Q1:=0;
+EXPORT M5Q2:=0;
+EXPORT M5P:=0;
+EXPORT M5V1:=0;
+EXPORT M5V2:=0;
+EXPORT M5CA:=MAKEMAT(0,1,4);
+EXPORT M5CB:=MAKEMAT(0,1,4);
+EXPORT M5NA:=0;
+EXPORT M5NB:=0;
+EXPORT M5Z:=MAKEMAT(0,30,30);
+EXPORT M5Base:=MAKEMAT(0,30,3);
+EXPORT M5Coef:=MAKEMAT(0,30,1);
+EXPORT M5FullCoef:=MAKEMAT(0,30,1);
+EXPORT M5SSE:=0;
+EXPORT M5SSR:=0;
+EXPORT M5SST:=0;
+EXPORT M5DF:=0;
+EXPORT M5FullSSE:=0;
+EXPORT M5FullSSR:=0;
+EXPORT M5FullDF:=0;
+EXPORT M5F:=0;
+EXPORT M5FC:=0;
+EXPORT M5H:=0;
+EXPORT M5KFull:=0;
+EXPORT M5OK:=0;
+
+M5NombreX(j)
+BEGIN
+ RETURN "X"+STRING(j);
+END;
+
+EXPORT M5Importa()
+BEGIN
+ LOCAL i,j,op;
+ IF RComValido<>1 THEN
+  R2Aviso("No hay datos compartidos. En MOD2 elija Exportar datos.");
+  RETURN;
+ END;
+ IF RComN<5 OR RComN>30 OR RComK<1 OR RComK>5 THEN
+  R2Aviso("Dimensiones no validas: se requiere n=5..30 y k=1..5.");
+  RETURN;
+ END;
+ op:=R2Elige("IMPORTAR DATOS ORIGINALES",{
+  "Importar "+STRING(RComN)+" observaciones y "+STRING(RComK)+" X",
+  "Cancelar"
+ });
+ IF op<>1 THEN RETURN; END;
+ M5N:=RComN; M5K:=RComK;
+ M5X:=MAKEMAT(0,30,5); M5Y:=MAKEMAT(0,30,1);
+ FOR i FROM 1 TO M5N DO
+  M5Y(i,1):=RComY(i,1);
+  FOR j FROM 1 TO M5K DO M5X(i,j):=RComX(i,j); END;
+ END;
+ M5Q1:=0; M5Q2:=0; M5P:=0; M5OK:=0;
+ R2Aviso("Datos originales importados en MOD5.");
+END;
+
+M5OpcionesX(excluir1,excluir2)
+BEGIN
+ LOCAL ls,j;
+ ls:={};
+ FOR j FROM 1 TO M5K DO
+  IF j<>excluir1 AND j<>excluir2 THEN
+   ls:=CONCAT(ls,{M5NombreX(j)});
+  END;
+ END;
+ RETURN ls;
+END;
+
+M5IndiceOpcion(op,excluir1,excluir2)
+BEGIN
+ LOCAL j,c;
+ c:=0;
+ FOR j FROM 1 TO M5K DO
+  IF j<>excluir1 AND j<>excluir2 THEN
+   c:=c+1;
+   IF c==op THEN RETURN j; END;
+  END;
+ END;
+ RETURN 0;
+END;
+
+EXPORT M5Configura()
+BEGIN
+ LOCAL ls,op,op2,op3,op4,op5;
+ IF M5N<5 THEN R2Aviso("Primero importe datos desde MOD2."); RETURN; END;
+ ls:=M5OpcionesX(0,0);
+ op:=R2Elige("PRIMERA VARIABLE CUALITATIVA",ls);
+ IF op==0 THEN RETURN; END;
+ M5Q1:=M5IndiceOpcion(op,0,0);
+ op2:=R2Elige("SEGUNDA VARIABLE CUALITATIVA",CONCAT(M5OpcionesX(0,0),{"No usar segunda cualitativa"}));
+ IF op2==0 THEN RETURN; END;
+ IF op2<=M5K THEN
+  M5Q2:=M5IndiceOpcion(op2,0,0);
+  IF M5Q2==M5Q1 THEN
+   R2Aviso("Seleccione una X diferente para la segunda variable cualitativa.");
+   M5Q2:=0; RETURN;
+  END;
+ ELSE
+  M5Q2:=0;
+ END;
+ ls:={"0 - Solo variables cualitativas","1 - Una variable cuantitativa","2 - Dos variables cuantitativas"};
+ op3:=R2Elige("CANTIDAD DE VARIABLES CUANTITATIVAS",ls);
+ IF op3==0 THEN RETURN; END;
+ M5P:=op3-1; M5V1:=0; M5V2:=0;
+ IF M5P>=1 THEN
+  ls:=M5OpcionesX(M5Q1,M5Q2);
+  IF SIZE(ls)<1 THEN R2Aviso("No quedan variables para uso cuantitativo."); RETURN; END;
+  op4:=R2Elige("SELECCIONE VARIABLE CUANTITATIVA 1",ls);
+  IF op4==0 THEN RETURN; END;
+  M5V1:=M5IndiceOpcion(op4,M5Q1,M5Q2);
+ END;
+ IF M5P==2 THEN
+  ls:=M5OpcionesX(M5Q1,M5Q2);
+  op5:=R2Elige("SELECCIONE VARIABLE CUANTITATIVA 2",ls);
+  IF op5==0 THEN RETURN; END;
+  M5V2:=M5IndiceOpcion(op5,M5Q1,M5Q2);
+  IF M5V2==M5V1 THEN R2Aviso("Las variables cuantitativas deben ser distintas."); RETURN; END;
+ END;
+ M5OK:=0;
+ R2Ver("CONFIGURACION MOD5",{
+  "Variable cualitativa 1: X"+STRING(M5Q1),
+  IFTE(M5Q2>0,"Variable cualitativa 2: X"+STRING(M5Q2),"Segunda cualitativa: no utilizada"),
+  "Cantidad de X cuantitativas: "+STRING(M5P),
+  IFTE(M5P>=1,"Cuantitativa 1: X"+STRING(M5V1),""),
+  IFTE(M5P==2,"Cuantitativa 2: X"+STRING(M5V2),""),
+  "Referencia: ultima categoria observada",
+  "Dummies: numero de categorias menos uno"
+ });
+END;
+
+M5CuentaCategorias(col,modo)
+BEGIN
+ LOCAL i,j,v,encontrado,nc;
+ IF modo==1 THEN M5CA:=MAKEMAT(0,1,4); ELSE M5CB:=MAKEMAT(0,1,4); END;
+ nc:=0;
+ FOR i FROM 1 TO M5N DO
+  v:=M5X(i,col); encontrado:=0;
+  FOR j FROM 1 TO nc DO
+   IF modo==1 THEN
+    IF v==M5CA(1,j) THEN encontrado:=1; END;
+   ELSE
+    IF v==M5CB(1,j) THEN encontrado:=1; END;
+   END;
+  END;
+  IF encontrado==0 THEN
+   nc:=nc+1;
+   IF nc<=4 THEN
+    IF modo==1 THEN M5CA(1,nc):=v; ELSE M5CB(1,nc):=v; END;
+   END;
+  END;
+ END;
+ IF modo==1 THEN M5NA:=nc; ELSE M5NB:=nc; END;
+ RETURN nc;
+END;
+
+EXPORT M5Construye()
+BEGIN
+ LOCAL i,j,c,ca,cb,ndA,ndB,col,idx;
+ LOCAL qv,basecols;
+ IF M5N<5 OR M5Q1<1 OR M5P<0 THEN
+  R2Aviso("Importe datos y configure las variables.");
+  RETURN 0;
+ END;
+ ca:=M5CuentaCategorias(M5Q1,1);
+ IF ca<2 OR ca>4 THEN
+  R2Aviso("La primera cualitativa debe tener entre 2 y 4 categorias.");
+  RETURN 0;
+ END;
+ cb:=1;
+ IF M5Q2>0 THEN
+  cb:=M5CuentaCategorias(M5Q2,2);
+  IF cb<2 OR cb>4 THEN
+   R2Aviso("La segunda cualitativa debe tener entre 2 y 4 categorias.");
+   RETURN 0;
+  END;
+ ELSE
+  M5NB:=1;
+ END;
+ ndA:=M5NA-1; ndB:=M5NB-1;
+ M5KFull:=1+M5P+ndA+ndB+M5P*ndA+M5P*ndB+ndA*ndB;
+ M5H:=M5KFull-(1+M5P);
+ IF M5N<=M5KFull THEN
+  R2Aviso("No hay grados de libertad: n debe superar "+STRING(M5KFull)+" parametros.");
+  RETURN 0;
+ END;
+ M5Z:=MAKEMAT(0,M5N,M5KFull);
+ M5Base:=MAKEMAT(0,M5N,1+M5P);
+ FOR i FROM 1 TO M5N DO
+  M5Z(i,1):=1; M5Base(i,1):=1;
+ END;
+ col:=1;
+ FOR j FROM 1 TO M5P DO
+  col:=col+1;
+  IF j==1 THEN qv:=M5V1; ELSE qv:=M5V2; END;
+  FOR i FROM 1 TO M5N DO
+   M5Z(i,col):=M5X(i,qv);
+   M5Base(i,j+1):=M5X(i,qv);
+  END;
+ END;
+ // Dummies de la primera variable cualitativa; ultima categoria es referencia.
+ FOR j FROM 1 TO ndA DO
+  col:=col+1;
+  FOR i FROM 1 TO M5N DO
+   IF M5X(i,M5Q1)==M5CA(1,j) THEN M5Z(i,col):=1; END;
+  END;
+ END;
+ // Dummies de la segunda variable cualitativa.
+ IF M5Q2>0 THEN
+  FOR j FROM 1 TO ndB DO
+   col:=col+1;
+   FOR i FROM 1 TO M5N DO
+    IF M5X(i,M5Q2)==M5CB(1,j) THEN M5Z(i,col):=1; END;
+   END;
+  END;
+ END;
+ // Interacciones entre cada X cuantitativa y las dummies de A.
+ FOR j FROM 1 TO M5P DO
+  IF j==1 THEN qv:=M5V1; ELSE qv:=M5V2; END;
+  FOR idx FROM 1 TO ndA DO
+   col:=col+1;
+   FOR i FROM 1 TO M5N DO
+    IF M5X(i,M5Q1)==M5CA(1,idx) THEN
+     M5Z(i,col):=M5X(i,qv);
+    END;
+   END;
+  END;
+ END;
+ // Interacciones entre cada X cuantitativa y las dummies de B.
+ IF M5Q2>0 THEN
+  FOR j FROM 1 TO M5P DO
+   IF j==1 THEN qv:=M5V1; ELSE qv:=M5V2; END;
+   FOR idx FROM 1 TO ndB DO
+    col:=col+1;
+    FOR i FROM 1 TO M5N DO
+     IF M5X(i,M5Q2)==M5CB(1,idx) THEN
+      M5Z(i,col):=M5X(i,qv);
+     END;
+    END;
+   END;
+  END;
+ END;
+ // Interacciones entre las dummies de A y B.
+ IF M5Q2>0 THEN
+  FOR j FROM 1 TO ndA DO
+   FOR idx FROM 1 TO ndB DO
+    col:=col+1;
+    FOR i FROM 1 TO M5N DO
+     IF M5X(i,M5Q1)==M5CA(1,j) AND M5X(i,M5Q2)==M5CB(1,idx) THEN
+      M5Z(i,col):=1;
+     END;
+    END;
+   END;
+  END;
+ END;
+ IF col<>M5KFull THEN
+  R2Aviso("Error interno al construir matriz de diseno.");
+  RETURN 0;
+ END;
+ M5OK:=1;
+ RETURN 1;
+END;
+
+EXPORT M5Ajusta(Z,kk)
+BEGIN
+ LOCAL A,G,AI,B,i,j,yh,ym,e,ss;
+ IF M5N<=kk THEN RETURN 0; END;
+ A:=TRN(Z)*Z;
+ IF ABS(DET(A))<0.0000000001 THEN RETURN 0; END;
+ AI:=A^(-1);
+ G:=TRN(Z)*M5Y;
+ B:=AI*G;
+ ym:=0;
+ FOR i FROM 1 TO M5N DO ym:=ym+M5Y(i,1); END;
+ ym:=ym/M5N;
+ ss:=0; M5SSE:=0;
+ FOR i FROM 1 TO M5N DO
+  yh:=0;
+  FOR j FROM 1 TO kk DO yh:=yh+Z(i,j)*B(j,1); END;
+  e:=M5Y(i,1)-yh;
+  M5SSE:=M5SSE+e^2;
+  ss:=ss+(M5Y(i,1)-ym)^2;
+ END;
+ M5SST:=ss; M5SSR:=M5SST-M5SSE;
+ M5DF:=M5N-kk;
+ M5Coef:=B;
+ RETURN 1;
+END;
+
+EXPORT M5Estima()
+BEGIN
+ LOCAL ok,i,op,baseSSR,baseSSE,baseDF,fullSSR,fullSSE,fullDF;
+ LOCAL fc,pv,dec;
+ IF M5OK<>1 THEN
+  IF M5Construye()==0 THEN RETURN; END;
+ END;
+ ok:=M5Ajusta(M5Z,M5KFull);
+ IF ok==0 THEN
+  R2Aviso("Modelo completo no estimable: revise categorias repetidas, colinealidad o n.");
+  RETURN;
+ END;
+ fullSSR:=M5SSR; fullSSE:=M5SSE; fullDF:=M5DF; M5FullCoef:=M5Coef;
+ ok:=M5Ajusta(M5Base,1+M5P);
+ IF ok==0 THEN R2Aviso("No se pudo estimar el modelo restringido."); RETURN; END;
+ baseSSR:=M5SSR; baseSSE:=M5SSE; baseDF:=M5DF;
+ IF M5H<=0 OR fullDF<=0 OR fullSSE<=0 THEN
+  R2Aviso("Grados de libertad o SSE no validos para la prueba F.");
+  RETURN;
+ END;
+ M5F:=((fullSSR-baseSSR)/M5H)/(fullSSE/fullDF);
+ IF M5F<0 THEN
+  R2Aviso("SSR del modelo completo menor que el restringido. Revise datos.");
+  RETURN;
+ END;
+ M5FC:=FISHER_ICDF(M5H,fullDF,1-RmAlpha);
+ pv:=1-FISHER_CDF(M5H,fullDF,M5F);
+ dec:=M5F>M5FC;
+ M5SSE:=fullSSE; M5SSR:=fullSSR; M5DF:=fullDF;
+ R2Ver("MOD5: COMPARACION DE MODELOS",{
+  "Modelo completo: cuantitativas + dummies + interacciones",
+  "Modelo restringido: solo variables cuantitativas",
+  "H0: coeficientes de dummies e interacciones = 0",
+  "H1: al menos uno de esos coeficientes es distinto de 0",
+  "Alfa = "+R2Fmt(RmAlpha,4),
+  "h = "+STRING(M5H)+"; gl error = "+STRING(fullDF),
+  "SSR completo = "+R2Fmt(fullSSR,6),
+  "SSR restringido = "+R2Fmt(baseSSR,6),
+  "SSE completo = "+R2Fmt(fullSSE,6),
+  "F calculado = "+R2Fmt(M5F,6),
+  "F critico = "+R2Fmt(M5FC,6),
+  "p-valor = "+R2Fmt(pv,7),
+  IFTE(dec,"Rechazar H0: las categorias modifican el modelo","No rechazar H0: no se detecta diferencia entre categorias")
+ });
+ R2VerM("COEFICIENTES MODELO COMPLETO",M5FullCoef,M5KFull,1);
+END;
+
+EXPORT M5VerTabla()
+BEGIN
+ LOCAL ok;
+ IF M5N<5 THEN R2Aviso("Primero importe datos."); RETURN; END;
+ IF M5OK<>1 THEN
+  IF M5Construye()==0 THEN RETURN; END;
+ END;
+ R2Ver("ESTRUCTURA DE VARIABLES DUMMY",{
+  "Y original se conserva sin cambios",
+  "Cualitativa 1: X"+STRING(M5Q1)+"; categorias = "+STRING(M5NA),
+  "Referencia A: "+R2Fmt(M5CA(1,M5NA),3),
+  "Dummies A: "+STRING(M5NA-1),
+  IFTE(M5Q2>0,"Cualitativa 2: X"+STRING(M5Q2)+"; categorias = "+STRING(M5NB),"Segunda cualitativa no utilizada"),
+  IFTE(M5Q2>0,"Referencia B: "+R2Fmt(M5CB(1,M5NB),3),""),
+  "Variables cuantitativas: "+STRING(M5P),
+  "Columnas modelo completo: "+STRING(M5KFull),
+  "La ultima categoria de cada factor es la referencia."
+ });
+ R2VerM("MATRIZ TRANSFORMADA Z",M5Z,M5N,M5KFull);
+END;
+
+EXPORT M5Menu()
+BEGIN
+ LOCAL op,fin;
+ fin:=0;
+ REPEAT
+  op:=R2Elige("MODULO 5: VARIABLES CUALITATIVAS",{
+   "1 Importar datos originales de MOD2",
+   "2 Configurar variables cualitativas/cuanti.",
+   "3 Ver tabla transformada y dummies",
+   "4 Estimar y comparar modelos (prueba F)",
+   "5 Ver matriz original X",
+   "6 Configurar alfa",
+   "7 Volver"
+  });
+  IF op==1 THEN M5Importa(); END;
+  IF op==2 THEN M5Configura(); END;
+  IF op==3 THEN M5VerTabla(); END;
+  IF op==4 THEN M5Estima(); END;
+  IF op==5 THEN
+   IF M5N>0 THEN
+    R2VerM("MATRIZ X ORIGINAL",M5X,M5N,M5K);
+    R2VerM("VECTOR Y ORIGINAL",M5Y,M5N,1);
+   ELSE
+    R2Aviso("Primero importe datos.");
+   END;
+  END;
+  IF op==6 THEN RmConfigAlpha(); END;
+  IF op==7 OR op==0 THEN fin:=1; END;
+ UNTIL fin==1;
+END;
+
+EXPORT M5Abrir(s)
+BEGIN
+ M5Menu();
+END;
