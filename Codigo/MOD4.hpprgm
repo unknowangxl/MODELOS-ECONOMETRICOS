@@ -443,7 +443,11 @@ BEGIN
  IF n1==0 OR n2==0 THEN R2Aviso("Todos los residuos tienen el mismo signo; prueba no informativa."); RETURN; END;
  exacta:=n1<=15 AND n2<=15;
  IF exacta THEN
+  // Distribucion exacta condicional de R dado n1 y n2.
+  // Primero se obtiene la probabilidad total de la distribucion.
   den:=R4Comb(n,n1); lo:=0; hi:=n+1; cum:=0; tail:=0;
+  LOCAL total;
+  total:=0;
   FOR rr FROM 2 TO n DO
    mm:=IP(rr/2);
    IF IP(rr/2)==rr/2 THEN
@@ -451,9 +455,21 @@ BEGIN
    ELSE
     p:=(R4Comb(n1-1,mm)*R4Comb(n2-1,mm-1)+R4Comb(n1-1,mm-1)*R4Comb(n2-1,mm))/den;
    END;
-   IF rr<=r THEN cum:=cum+p; END;
-   IF rr>=r THEN tail:=tail+p; END;
+   total:=total+p;
+  END;
+  // Cola inferior: mayor r con P(R<=r)<=0.025.
+  // Cola superior: menor r con P(R>=r)<=0.025.
+  cum:=0;
+  FOR rr FROM 2 TO n DO
+   mm:=IP(rr/2);
+   IF IP(rr/2)==rr/2 THEN
+    p:=2*R4Comb(n1-1,mm-1)*R4Comb(n2-1,mm-1)/den;
+   ELSE
+    p:=(R4Comb(n1-1,mm)*R4Comb(n2-1,mm-1)+R4Comb(n1-1,mm-1)*R4Comb(n2-1,mm))/den;
+   END;
+   cum:=cum+p;
    IF cum<=0.025 THEN lo:=rr; END;
+   tail:=total-cum+p;
    IF tail<=0.025 AND hi==n+1 THEN hi:=rr; END;
   END;
   dec:=r<=lo OR r>=hi;
