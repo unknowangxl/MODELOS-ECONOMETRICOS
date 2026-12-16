@@ -376,9 +376,65 @@ EXPORT R4Goldfeld()
 BEGIN
  LOCAL col,n1,n2,gap,ord,sa,sb;
  LOCAL fv,fl,fu,df1,df2;
+ LOCAL i,ym,ss;
+ IF R4DatosOK<>1 THEN R2Aviso("Primero importe o introduzca una tabla valida."); RETURN; END;
+ col:=R2Elige("METODO GOLDFELD-QUANDT",{
+  "X1","X2","X3","X4","X5",
+  "Sin ordenar (Var. Y / Ing.)"
+ });
+ IF col==0 THEN RETURN; END;
+ // Opcion 6: comparacion directa de varianzas muestrales de Y.
+ // Conserva el orden original y no estima regresiones por grupo.
+ IF col==6 THEN
+  n1:=IP(R4N/2);
+  n2:=R4N-n1;
+  n1:=R2NumEdit("Tamano del grupo A",n1);
+  IF R2Cancel==1 THEN RETURN; END;
+  n2:=R2NumEdit("Tamano del grupo B",n2);
+  IF R2Cancel==1 THEN RETURN; END;
+  gap:=R4N-n1-n2;
+  IF IP(n1)<>n1 OR IP(n2)<>n2 OR n1<2 OR n2<2 OR gap<0 THEN
+   R2Aviso("Grupos invalidos: n1 y n2 enteros >=2 y n1+n2<=n.");
+   RETURN;
+  END;
+  ym:=0;
+  FOR i FROM 1 TO n1 DO ym:=ym+R4Y(i,1); END;
+  ym:=ym/n1;
+  ss:=0;
+  FOR i FROM 1 TO n1 DO ss:=ss+(R4Y(i,1)-ym)^2; END;
+  sa:=ss/(n1-1);
+  ym:=0;
+  FOR i FROM R4N-n2+1 TO R4N DO ym:=ym+R4Y(i,1); END;
+  ym:=ym/n2;
+  ss:=0;
+  FOR i FROM R4N-n2+1 TO R4N DO ss:=ss+(R4Y(i,1)-ym)^2; END;
+  sb:=ss/(n2-1);
+  IF sa<=0 THEN R2Aviso("La varianza del grupo A es cero; no se puede calcular F."); RETURN; END;
+  fv:=sb/sa;
+  df1:=n2-1; df2:=n1-1;
+  fl:=FISHER_ICDF(df1,df2,RmAlpha/2);
+  fu:=FISHER_ICDF(df1,df2,1-RmAlpha/2);
+  R2Ver("4.2 GOLDFELD-QUANDT: SIN ORDENAR",{
+   "H0: varianza A = varianza B",
+   "H1: varianza A <> varianza B",
+   "Metodo: varianza muestral directa de Y",
+   "Orden original conservado; sin ordenar",
+   "Grupo A: primeras "+STRING(n1)+" filas",
+   "Grupo B: ultimas "+STRING(n2)+" filas",
+   "Filas centrales omitidas = "+STRING(gap),
+   "sA^2 = "+R2Fmt(sa,6),
+   "sB^2 = "+R2Fmt(sb,6),
+   "F = sB^2/sA^2 = "+R2Fmt(fv,6),
+   "gl numerador = "+STRING(df1),
+   "gl denominador = "+STRING(df2),
+   "F inferior = "+R2Fmt(fl,5),
+   "F superior = "+R2Fmt(fu,5),
+   IFTE(fv<fl OR fv>fu,"Rechazar H0: sospecha de heterocedasticidad","No rechazar H0: no se detecta diferencia")
+  });
+  RETURN;
+ END;
+ IF col>R4K THEN RETURN; END;
  IF R4Calcula()==0 THEN R2Aviso("Primero estime un modelo valido."); RETURN; END;
- col:=R2Elige("ORDENAR LA MUESTRA POR",{"X1","X2","X3","X4","X5"});
- IF col==0 OR col>R4K THEN RETURN; END;
  n1:=R2NumEdit("Tamano del grupo A",IP(R4N/2));
  IF R2Cancel==1 THEN RETURN; END;
  n2:=R2NumEdit("Tamano del grupo B",IP(R4N/2));
